@@ -27,7 +27,16 @@
             "base": "api-key"
         },
         "input_file": {
-            "description": "The input file",
+            "description": "A CSV file with update requests for a module, NACCIDs assigned",
+            "base": "file",
+            "type": {
+                "enum": [
+                    "tabular data"
+                ]
+            }
+        },
+        "form_configs_file": {
+            "description": "A JSON file with forms module configurations",
             "base": "file",
             "type": {
                 "enum": [
@@ -41,6 +50,11 @@
             "description": "The instance specific AWS parameter path prefix for apikey",
             "type": "string",
             "default": "/prod/flywheel/gearbot"
+        },
+        "redcap_parameter_path": {
+            "description": "Parameter path for the retrospective form update requests REDCap project credentials",
+            "type": "string",
+            "default": "/redcap/aws/retro-form-updates"
         }
     },
     "command": "/bin/run"
