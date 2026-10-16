@@ -4,6 +4,7 @@ import logging
 from typing import Optional
 
 from configs.ingest_configs import FormProjectConfigs, load_form_ingest_configurations
+from error_logging.error_logger import get_submission_timestamp
 from flywheel_adaptor.flywheel_proxy import ProjectAdaptor, ProjectError
 from fw_gear import GearContext
 from gear_execution.gear_execution import (
@@ -218,7 +219,7 @@ class RetroFormUpdateRouterVisitor(GearExecutionEnvironment):
                 request_repo=self.__request_repo,
                 error_writer=error_writer,
                 gear_name=gear_name,
-                request_timestamp=file.modified,
+                request_timestamp=get_submission_timestamp(file),
             )
 
         context.metadata.add_qc_result(
