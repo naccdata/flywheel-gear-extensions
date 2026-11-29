@@ -1,5 +1,6 @@
 """Tests for batch scheduler project selection."""
 
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 from typing import Dict, List, Optional
 from unittest.mock import MagicMock, patch
@@ -10,6 +11,7 @@ from flywheel.rest import ApiException
 from batch_scheduler_app.main import (
     find_source_projects,
     normalize_studies,
+    ran_recently,
     resolve_target,
     run,
 )
@@ -26,13 +28,24 @@ def make_project(group: str, label: str, num_files: int = 5) -> SimpleNamespace:
     )
 
 
-def make_proxy(projects: List[SimpleNamespace]) -> MagicMock:
+def make_job(days_ago: int) -> SimpleNamespace:
+    """Create a fake completed job."""
+    return SimpleNamespace(
+        transitions={"complete": datetime.now() - timedelta(days=days_ago)}
+    )
+
+
+def make_proxy(
+    projects: List[SimpleNamespace], completed_days_ago: Optional[Dict[str, int]] = None
+) -> MagicMock:
     """Create a mock proxy over the given projects.
 
     `find_projects_with_pattern` returns all projects in the group,
     emulating a loose prefix match; `lookup` resolves `group/label`
-    exactly.
+    exactly; `find_job` returns a job completed
+    `completed_days_ago[project id]` days ago, if any.
     """
+    completed = completed_days_ago or {}
     by_path: Dict[str, SimpleNamespace] = {f"{p.group}/{p.label}": p for p in projects}
 
     def find(pattern: str, group_id: Optional[str] = None):
@@ -46,9 +59,15 @@ def make_proxy(projects: List[SimpleNamespace]) -> MagicMock:
             raise ApiException(status=404, reason=f"{path} not found")
         return by_path[path]
 
+    def find_job(search_str: str, **kwargs):
+        filters = dict(item.split("=", 1) for item in search_str.split(","))
+        days_ago = completed.get(filters.get("parents.project", ""))
+        return make_job(days_ago) if days_ago is not None else None
+
     proxy = MagicMock()
     proxy.find_projects_with_pattern.side_effect = find
     proxy.lookup.side_effect = lookup
+    proxy.find_job.side_effect = find_job
     return proxy
 
 
@@ -76,6 +95,7 @@ def run_pool(
     configs: BatchRunInfo,
     exclude_studies: Optional[List[str]] = None,
     update_target_label: bool = True,
+    time_interval: int = -1,
 ) -> Dict[str, str]:
     """Run the scheduler and return the {source label: target label} pool."""
     with patch(
@@ -84,7 +104,7 @@ def run_pool(
         run(
             proxy=proxy,
             centers=centers,
-            time_interval=-1,
+            time_interval=time_interval,
             batch_configs=configs,
             sender_email="sender@example.com",
             target_emails=["target@example.com"],
@@ -221,7 +241,53 @@ class TestResolveTarget:
             )
 
 
+class TestRanRecently:
+    def test_ignored_when_interval_not_positive(self):
+        proxy = make_proxy([], completed_days_ago={"p1": 0})
+        assert not ran_recently(
+            proxy=proxy, project_id="p1", gear_name="test-gear", time_interval=-1
+        )
+        proxy.find_job.assert_not_called()
+
+    def test_queries_by_project(self):
+        proxy = make_proxy([], completed_days_ago={"p1": 2})
+        assert ran_recently(
+            proxy=proxy, project_id="p1", gear_name="test-gear", time_interval=7
+        )
+        proxy.find_job.assert_called_once_with(
+            "parents.project=p1,state=complete,gear_info.name=test-gear",
+            sort="created:desc",
+        )
+
+    @pytest.mark.parametrize(
+        "days_ago, expected", [(0, True), (7, True), (8, False), (None, False)]
+    )
+    def test_interval_boundary(self, days_ago, expected):
+        completed = {"p1": days_ago} if days_ago is not None else {}
+        proxy = make_proxy([], completed_days_ago=completed)
+        assert (
+            ran_recently(
+                proxy=proxy, project_id="p1", gear_name="test-gear", time_interval=7
+            )
+            is expected
+        )
+
+
 class TestRunPool:
+    def test_time_interval_skips_only_recent_project(self, center_projects):
+        proxy = make_proxy(
+            center_projects,
+            completed_days_ago={
+                "alpha-retrospective-form-id": 1,
+                "alpha-retrospective-form-ftld-id": 30,
+            },
+        )
+        pool = run_pool(proxy, ["alpha"], make_configs(), time_interval=7)
+        assert pool == {
+            "alpha/retrospective-form-dlb": "alpha/accepted-dlb",
+            "alpha/retrospective-form-ftld": "alpha/accepted-ftld",
+        }
+
     def test_default_maps_study_targets(self, center_projects):
         pool = run_pool(make_proxy(center_projects), ["alpha"], make_configs())
         assert pool == {

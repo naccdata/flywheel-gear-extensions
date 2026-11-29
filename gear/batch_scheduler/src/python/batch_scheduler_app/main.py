@@ -191,36 +191,35 @@ def schedule_batch_copy(
     return None
 
 
-def get_centers_to_batch(
-    proxy: FlywheelProxy, center_ids: List[str], time_interval: int, gear_name: str
-) -> List[str]:
-    """Get the list of centers to copy data matching with the given time
+def ran_recently(
+    proxy: FlywheelProxy, project_id: str, gear_name: str, time_interval: int
+) -> bool:
+    """Check whether the gear completed on the project within the given time
     interval.
 
     Args:
         proxy: Flywheel proxy
-        center_ids: list of centers to copy data
-        time_interval: time interval in days between the copy gear runs
-        copy_gear: copy gear name
+        project_id: source project ID
+        gear_name: gear name
+        time_interval: time interval in days between the gear runs
+            (input -1 to ignore)
 
     Returns:
-        List[str]: list of center ids
+        bool: True if the gear completed within the time interval, else False
     """
+    if time_interval <= 0:
+        return False
 
-    today = date.today()
-    centers_to_copy = []
+    search_str = (
+        f"parents.project={project_id},state=complete,gear_info.name={gear_name}"
+    )
+    job = proxy.find_job(search_str, sort="created:desc")
+    if not job:
+        return False
 
-    for center in center_ids:
-        search_str = f"parents.group={center},state=complete,gear_info.name={gear_name}"
-        job = proxy.find_job(search_str, sort="created:desc")
-        if job and (
-            today - job.transitions["complete"].date()  # type: ignore
-        ) <= timedelta(days=time_interval):
-            continue
-
-        centers_to_copy.append(center)
-
-    return centers_to_copy
+    return (
+        date.today() - job.transitions["complete"].date()  # type: ignore
+    ) <= timedelta(days=time_interval)
 
 
 def normalize_studies(studies: List[str]) -> Set[str]:
@@ -369,6 +368,7 @@ def build_batch_pool(
     proxy: FlywheelProxy,
     center_ids: List[str],
     batch_configs: BatchRunInfo,
+    time_interval: int,
     exclude_studies: List[str],
     update_target_label: bool,
 ) -> List[Element]:
@@ -378,6 +378,8 @@ def build_batch_pool(
         proxy: Flywheel proxy
         center_ids: list of center group IDs
         batch_configs: configurations for batch run
+        time_interval: skip projects with a completed gear run within this many
+            days (input -1 to ignore)
         exclude_studies: study suffixes to skip for `<source>-<study>` projects
         update_target_label: whether to use `<target>-<study>` as the target
             for `<source>-<study>` projects (only if `substitute` is set in
@@ -415,6 +417,20 @@ def build_batch_pool(
 
         for source_project, study in source_projects:
             project_path = f"{center_id}/{source_project.label}"
+            if ran_recently(
+                proxy=proxy,
+                project_id=source_project.id,
+                gear_name=batch_configs.gear_name,
+                time_interval=time_interval,
+            ):
+                log.info(
+                    "Skipping %s, %s completed within the last %s days",
+                    project_path,
+                    batch_configs.gear_name,
+                    time_interval,
+                )
+                continue
+
             try:
                 target_project = resolve_target(
                     proxy=proxy,
@@ -476,21 +492,11 @@ def run(
             for `<source>-<study>` projects (only if `substitute` is set in
             batch configs)
     """
-    centers_to_batch = (
-        get_centers_to_batch(
-            center_ids=centers,
-            proxy=proxy,
-            time_interval=time_interval,
-            gear_name=batch_configs.gear_name,
-        )
-        if time_interval > 0
-        else centers
-    )
-
     minheap = build_batch_pool(
         proxy=proxy,
-        center_ids=centers_to_batch,
+        center_ids=centers,
         batch_configs=batch_configs,
+        time_interval=time_interval,
         exclude_studies=exclude_studies or [],
         update_target_label=update_target_label,
     )

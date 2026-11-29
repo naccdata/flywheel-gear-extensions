@@ -6,9 +6,9 @@ Schedule batch runs of another utility/analysis gear on the list of centers retr
 1. Pulls the current list of centers from nacc/metadata project custom information
 2. Selects the qualified centers
    - Exclude any centers or studies specified in gear configs `exclude_centers` or `exclude_studies` lists
-   - If a valid `time_interval` specified in gear configs, skip the centers which have a successful run of the specified gear within that time interval
 3. Adds the qualified projects in each center to a batch pool
    - Source projects: the project labeled `<source>` and any study projects labeled `<source>-<study>`, except studies listed in `exclude_studies` (e.g. `dlb` or `-dlb` skips `retrospective-form-dlb`)
+   - If a valid `time_interval` specified in gear configs, skip the source projects which have a successful run of the specified gear within that time interval
    - Target projects: if `update_target_label` is true (default) and `substitute` is true in `batch_configs_file`, a study source project `<source>-<study>` uses target `<target>-<study>`; otherwise the `target` label is used as given. If the target project is not found, that source project is skipped
    - In `files` batch mode, source projects with no acquisition files are skipped
 4. Trigger the specified utility/analysis gear on batches of projects
