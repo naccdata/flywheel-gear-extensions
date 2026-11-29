@@ -4,12 +4,18 @@ Schedule batch runs of another utility/analysis gear on the list of centers retr
 
 ### Logic
 1. Pulls the current list of centers from nacc/metadata project custom information
-2. Adds the qualified centers to a batch pool
-   - Exclude any centers or studies specified in gear configs `exclude_centers` or `exclude_studies` lists
-   - If a valid `time_interval` specified in gear configs, skip the centers which have a successful run of the specified gear within that time interval
-3. Trigger the specified utility/analysis gear on batches of centers
-   - Number of centers to include in a batch is determined by `batch_mode` and `batch_size` configs in specified in `batch_configs_file`
-4. Repeat 3 until the batch pool is empty
+2. Selects the qualified centers
+   - If `include_centers` is specified in gear configs, use only those centers (cannot be combined with `exclude_centers`)
+   - Otherwise, exclude any centers or studies specified in gear configs `exclude_centers` or `exclude_studies` lists
+   - `exclude_studies` can be combined with `include_centers`; the included centers are used as given and `exclude_studies` only filters projects (step 3)
+3. Adds the qualified projects in each center to a batch pool
+   - Source projects: the project labeled `<source>` and any study projects labeled `<source>-<study>`, except studies listed in `exclude_studies` (e.g. `dlb` or `-dlb` skips `retrospective-form-dlb`)
+   - If a valid `time_interval` specified in gear configs, skip the source projects which have a successful run of the specified gear within that time interval
+   - Target projects: if `update_target_label` is true (default) and `substitute` is true in `batch_configs_file`, a study source project `<source>-<study>` uses target `<target>-<study>`; otherwise the `target` label is used as given. If the target project is not found, that source project is skipped
+   - In `files` batch mode, source projects with no acquisition files are skipped
+4. Trigger the specified utility/analysis gear on batches of projects
+   - Number of projects to include in a batch is determined by `batch_mode` and `batch_size` configs in specified in `batch_configs_file`
+5. Repeat 4 until the batch pool is empty
 
 
 ### Environment

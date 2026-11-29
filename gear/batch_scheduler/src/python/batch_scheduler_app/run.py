@@ -1,7 +1,7 @@
 """Entry script for batch scheduler."""
 
 import logging
-from typing import Optional
+from typing import List, Optional
 
 from fw_gear import GearContext
 
@@ -16,6 +16,7 @@ from gear_execution.gear_execution import (
 )
 from gear_execution.gear_trigger import BatchRunInfo
 from inputs.parameter_store import ParameterStore
+from utils.utils import parse_string_to_list
 
 log = logging.getLogger(__name__)
 
@@ -74,6 +75,37 @@ class BatchSchedulerVisitor(GearExecutionEnvironment):
             retry_jobs=context.config.opts.get("retry_jobs", True),
         )
 
+    def get_center_ids(self, context: GearContext) -> List[str]:
+        """Get center IDs, allowing exclude_studies with include_centers.
+
+        exclude_studies is applied to `<source>-<study>` projects in
+        main.run, so it can be combined with include_centers. In that case
+        the include list is used as given. include_centers and
+        exclude_centers are mutually exclusive.
+
+        Args:
+            context: the gear execution context
+        Returns:
+            The list of center IDs to use for this execution
+        Raises:
+            GearExecutionError if both include_centers and exclude_centers
+            are specified
+        """
+        options = context.config.opts
+        include_centers = options.get("include_centers", None)
+        if not include_centers:
+            return super().get_center_ids(context)
+
+        if options.get("exclude_centers", None):
+            raise GearExecutionError(
+                "Cannot support both include_centers and exclude_centers "
+                "at the same time, provide either include list or exclude list"
+            )
+
+        include_centers_list = parse_string_to_list(include_centers)
+        log.info("Including centers %s", include_centers_list)
+        return include_centers_list
+
     def run(self, context: GearContext) -> None:
         """Invoke the batch scheduler app.
 
@@ -110,6 +142,8 @@ class BatchSchedulerVisitor(GearExecutionEnvironment):
             target_emails=target_emails,
             retry_jobs=self.__retry_jobs,
             dry_run=options.get("dry_run", False),
+            exclude_studies=parse_string_to_list(options.get("exclude_studies", None)),
+            update_target_label=options.get("update_target_label", True),
         )
 
 

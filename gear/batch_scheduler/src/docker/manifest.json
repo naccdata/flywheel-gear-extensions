@@ -2,7 +2,7 @@
   "name": "batch-scheduler",
   "label": "Batch Scheduler",
   "description": "A gear to schedule batch runs of another gear",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "author": "NACC",
   "maintainer": "NACC <nacchelp@uw.edu>",
   "cite": "",
@@ -15,7 +15,7 @@
   "custom": {
     "gear-builder": {
       "category": "utility",
-      "image": "naccdata/batch-scheduler:1.3.0"
+      "image": "naccdata/batch-scheduler:1.4.0"
     },
     "flywheel": {
       "suite": "Utility",
@@ -53,7 +53,7 @@
       "default": "nacc"
     },
     "include_centers": {
-      "description": "Comma separated list of centers to include in batch run",
+      "description": "Comma separated list of centers to include in batch run. Cannot be combined with exclude_centers",
       "type": "string",
       "optional": true
     },
@@ -63,9 +63,14 @@
       "optional": true
     },
     "exclude_studies": {
-      "description": "Comma separated list of study suffixes to exclude from batch run",
+      "description": "Comma separated list of study suffixes to exclude from batch run. Skips <source>-<study> projects, and center group IDs ending with the suffix. Can be combined with include_centers, in which case only projects are filtered",
       "type": "string",
       "optional": true
+    },
+    "update_target_label": {
+      "description": "If true and substitute is set in the batch configs file, a study source project <source>-<study> uses target <target>-<study>; otherwise the target label is used as given in the batch configs file",
+      "type": "boolean",
+      "default": true
     },
     "time_interval": {
       "description": "Time interval in days between the runs (input -1 to ignore)",
