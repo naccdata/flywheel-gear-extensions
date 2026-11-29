@@ -16,6 +16,7 @@ from gear_execution.gear_execution import (
 )
 from gear_execution.gear_trigger import BatchRunInfo
 from inputs.parameter_store import ParameterStore
+from utils.utils import parse_string_to_list
 
 log = logging.getLogger(__name__)
 
@@ -110,6 +111,8 @@ class BatchSchedulerVisitor(GearExecutionEnvironment):
             target_emails=target_emails,
             retry_jobs=self.__retry_jobs,
             dry_run=options.get("dry_run", False),
+            exclude_studies=parse_string_to_list(options.get("exclude_studies", None)),
+            update_target_label=options.get("update_target_label", True),
         )
 
 

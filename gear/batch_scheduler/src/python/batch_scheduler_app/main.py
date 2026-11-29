@@ -5,8 +5,9 @@ import time
 from datetime import date, timedelta
 from functools import total_ordering
 from heapq import heappop, heappush
-from typing import List, Optional, Tuple
+from typing import List, Optional, Set, Tuple
 
+from flywheel import Project
 from flywheel.rest import ApiException
 
 from flywheel_adaptor.flywheel_proxy import FlywheelProxy
@@ -222,6 +223,94 @@ def get_centers_to_batch(
     return centers_to_copy
 
 
+def normalize_studies(studies: List[str]) -> Set[str]:
+    """Normalize study suffixes so that both `dlb` and `-dlb` are accepted.
+
+    Args:
+        studies: list of study suffixes
+
+    Returns:
+        Set[str]: set of study IDs without leading hyphens
+    """
+    normalized = {study.strip().lstrip("-") for study in studies}
+    normalized.discard("")
+    return normalized
+
+
+def find_source_projects(
+    proxy: FlywheelProxy, center_id: str, source: str, exclude_studies: Set[str]
+) -> List[Tuple[Project, Optional[str]]]:
+    """Find the source projects in the center matching `<source>` or
+    `<source>-<study>`, skipping excluded studies.
+
+    Args:
+        proxy: Flywheel proxy
+        center_id: center group ID
+        source: source project label
+        exclude_studies: normalized set of study IDs to skip
+
+    Returns:
+        List[Tuple[Project, Optional[str]]]: list of (project, study ID) pairs,
+            study ID is None for the primary `<source>` project
+    """
+    prefix = f"{source}-"
+    matches: List[Tuple[Project, Optional[str]]] = []
+    projects = proxy.find_projects_with_pattern(
+        pattern=f"^{source}", group_id=center_id
+    )
+    for project in projects:
+        if project.label == source:
+            matches.append((project, None))
+            continue
+
+        if not project.label.startswith(prefix):
+            continue
+
+        study = project.label[len(prefix) :]
+        if not study:
+            continue
+
+        if study in exclude_studies:
+            log.info("Skipping excluded study project %s/%s", center_id, project.label)
+            continue
+
+        matches.append((project, study))
+
+    return matches
+
+
+def resolve_target(
+    *,
+    proxy: FlywheelProxy,
+    center_id: str,
+    source_project: Project,
+    target: Optional[str],
+    study: Optional[str],
+    update_target_label: bool,
+) -> Project:
+    """Resolve the target project for the given source project.
+
+    Args:
+        proxy: Flywheel proxy
+        center_id: center group ID
+        source_project: the source project
+        target: target project label from batch configs, if any
+        study: study ID of the source project, None for the primary project
+        update_target_label: whether to use `<target>-<study>` for study projects
+
+    Returns:
+        Project: the target project (source project if target not specified)
+
+    Raises:
+        ApiException: if the target project lookup fails
+    """
+    if not target:
+        return source_project
+
+    target_label = f"{target}-{study}" if update_target_label and study else target
+    return proxy.lookup(f"{center_id}/{target_label}")
+
+
 def retry_failed_jobs(
     proxy: FlywheelProxy, failed_ids: List[str], batch_size: int
 ) -> Tuple[List[str], List[str]]:
@@ -275,6 +364,89 @@ def send_email(
     client.send_raw(destinations=target_emails, subject=subject, body=body)
 
 
+def build_batch_pool(
+    *,
+    proxy: FlywheelProxy,
+    center_ids: List[str],
+    batch_configs: BatchRunInfo,
+    exclude_studies: List[str],
+    update_target_label: bool,
+) -> List[Element]:
+    """Build the min-heap of source/target project pairs to run the gear on.
+
+    Args:
+        proxy: Flywheel proxy
+        center_ids: list of center group IDs
+        batch_configs: configurations for batch run
+        exclude_studies: study suffixes to skip for `<source>-<study>` projects
+        update_target_label: whether to use `<target>-<study>` as the target
+            for `<source>-<study>` projects (only if `substitute` is set in
+            batch configs)
+
+    Returns:
+        List[Element]: min-heap of projects ordered by acquisition file count
+    """
+    excluded = normalize_studies(exclude_studies)
+    count_files = batch_configs.batch_mode == "files"
+
+    # target label is only updated when project IDs are substituted in gear configs
+    if update_target_label and not batch_configs.substitute:
+        log.info("substitute is not set in batch configs, not updating target label")
+    update_target = update_target_label and batch_configs.substitute
+
+    minheap: List[Element] = []
+    for center_id in center_ids:
+        try:
+            source_projects = find_source_projects(
+                proxy=proxy,
+                center_id=center_id,
+                source=batch_configs.source,
+                exclude_studies=excluded,
+            )
+        except ApiException as error:
+            log.error("Error occurred for %s: %s", center_id, str(error))
+            continue
+
+        if not source_projects:
+            log.warning(
+                "No projects matching %s found in %s", batch_configs.source, center_id
+            )
+            continue
+
+        for source_project, study in source_projects:
+            project_path = f"{center_id}/{source_project.label}"
+            try:
+                target_project = resolve_target(
+                    proxy=proxy,
+                    center_id=center_id,
+                    source_project=source_project,
+                    target=batch_configs.target,
+                    study=study,
+                    update_target_label=update_target,
+                )
+            except ApiException as error:
+                log.error(
+                    "Failed to find target project for %s: %s", project_path, str(error)
+                )
+                continue
+
+            element = Element(
+                source=source_project, target=target_project, count_files=count_files
+            )
+            if element.count <= 0:
+                log.info("Skipping %s, no acquisition files", project_path)
+                continue
+
+            heappush(minheap, element)
+            log.info(
+                "Project %s added to batch pool (target: %s)",
+                project_path,
+                target_project.label,
+            )
+
+    return minheap
+
+
 def run(
     *,
     proxy: FlywheelProxy,
@@ -285,6 +457,8 @@ def run(
     target_emails: List[str],
     retry_jobs: bool,
     dry_run: bool,
+    exclude_studies: Optional[List[str]] = None,
+    update_target_label: bool = True,
 ):
     """Runs the batch scheduling process.
 
@@ -297,8 +471,11 @@ def run(
         target_emails: The target email(s) to be notified
         retry_jobs: Whether or not to retry jobs
         dry_run: whether to do a dry run
+        exclude_studies: study suffixes to skip for `<source>-<study>` projects
+        update_target_label: whether to use `<target>-<study>` as the target
+            for `<source>-<study>` projects (only if `substitute` is set in
+            batch configs)
     """
-
     centers_to_batch = (
         get_centers_to_batch(
             center_ids=centers,
@@ -310,30 +487,13 @@ def run(
         else centers
     )
 
-    minheap: List[Element] = []
-    for center_id in centers_to_batch:
-        try:
-            source_project = proxy.lookup(f"{center_id}/{batch_configs.source}")
-            target_project = (
-                proxy.lookup(f"{center_id}/{batch_configs.target}")
-                if batch_configs.target
-                else source_project
-            )
-
-            count_files = batch_configs.batch_mode == "files"
-            if not count_files or source_project.stats.number_of.acquisition_files > 0:
-                heappush(
-                    minheap,
-                    Element(
-                        source=source_project,
-                        target=target_project,
-                        count_files=count_files,
-                    ),
-                )
-                log.info("Center %s added to batch pool", center_id)
-        except ApiException as error:
-            log.error("Error occurred for %s: %s", center_id, str(error))
-            continue
+    minheap = build_batch_pool(
+        proxy=proxy,
+        center_ids=centers_to_batch,
+        batch_configs=batch_configs,
+        exclude_studies=exclude_studies or [],
+        update_target_label=update_target_label,
+    )
 
     if not len(minheap) > 0:
         log.info("No projects matched with the specified batch configs")

@@ -837,7 +837,21 @@ class FlywheelProxy:
         """
         return self.__fw.get(container_id)
 
-    def find_projects_with_pattern(self, pattern: str) -> List[flywheel.Project]:
+    def find_projects_with_pattern(
+        self, pattern: str, group_id: Optional[str] = None
+    ) -> List[flywheel.Project]:
+        """Finds projects with labels matching the given regex pattern.
+
+        Args:
+            pattern: regex pattern to match the project label
+            group_id (optional): restrict the search to this group
+
+        Returns:
+            List[flywheel.Project]: list of matching projects
+        """
+        if group_id:
+            return self.__fw.projects.find(f"parents.group={group_id},label=~{pattern}")
+
         return self.__fw.projects.find(f"label=~{pattern}")
 
     def get_subject_by_label(self, label: str) -> list[Subject]:

@@ -63,9 +63,14 @@
       "optional": true
     },
     "exclude_studies": {
-      "description": "Comma separated list of study suffixes to exclude from batch run",
+      "description": "Comma separated list of study suffixes to exclude from batch run. Applies to both center group IDs and <source>-<study> project labels",
       "type": "string",
       "optional": true
+    },
+    "update_target_label": {
+      "description": "If true and substitute is set in the batch configs file, a study source project <source>-<study> uses target <target>-<study>; otherwise the target label is used as given in the batch configs file",
+      "type": "boolean",
+      "default": true
     },
     "time_interval": {
       "description": "Time interval in days between the runs (input -1 to ignore)",
