@@ -56,6 +56,7 @@ known-first-party = [
     "authorization_sync_test",
     "authorization_test",
     "batch_scheduler_app",
+    "batch_scheduler_test",
     "center_app",
     "center_form_export_app",
     "center_form_export_test",
