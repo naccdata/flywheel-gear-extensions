@@ -2,6 +2,12 @@
 
 All notable changes to this gear are documented in this file.
 
+## 2.1.2
+
+* Rebuilds with current dependencies (`flywheel-sdk` 22.x), replacing the `flywheel-sdk` 21.6.1
+* Extends the Flywheel client read timeout to 120s and continues past transport/timeout errors on individual projects, failing the gear after all projects have been attempted
+* Skips the project settings update when viewer apps already match the template
+
 ## 2.1.1
 
 * Fixes issue where `None` file hashes on both source and destination were causing files to not get copied over 
