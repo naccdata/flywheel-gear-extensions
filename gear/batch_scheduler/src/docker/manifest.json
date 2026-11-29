@@ -53,7 +53,7 @@
       "default": "nacc"
     },
     "include_centers": {
-      "description": "Comma separated list of centers to include in batch run",
+      "description": "Comma separated list of centers to include in batch run. Cannot be combined with exclude_centers",
       "type": "string",
       "optional": true
     },
@@ -63,7 +63,7 @@
       "optional": true
     },
     "exclude_studies": {
-      "description": "Comma separated list of study suffixes to exclude from batch run. Applies to both center group IDs and <source>-<study> project labels",
+      "description": "Comma separated list of study suffixes to exclude from batch run. Skips <source>-<study> projects, and center group IDs ending with the suffix. Can be combined with include_centers, in which case only projects are filtered",
       "type": "string",
       "optional": true
     },

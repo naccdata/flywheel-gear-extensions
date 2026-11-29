@@ -1,7 +1,7 @@
 """Entry script for batch scheduler."""
 
 import logging
-from typing import Optional
+from typing import List, Optional
 
 from fw_gear import GearContext
 
@@ -74,6 +74,37 @@ class BatchSchedulerVisitor(GearExecutionEnvironment):
             time_interval=context.config.opts.get("time_interval", 7),
             retry_jobs=context.config.opts.get("retry_jobs", True),
         )
+
+    def get_center_ids(self, context: GearContext) -> List[str]:
+        """Get center IDs, allowing exclude_studies with include_centers.
+
+        exclude_studies is applied to `<source>-<study>` projects in
+        main.run, so it can be combined with include_centers. In that case
+        the include list is used as given. include_centers and
+        exclude_centers are mutually exclusive.
+
+        Args:
+            context: the gear execution context
+        Returns:
+            The list of center IDs to use for this execution
+        Raises:
+            GearExecutionError if both include_centers and exclude_centers
+            are specified
+        """
+        options = context.config.opts
+        include_centers = options.get("include_centers", None)
+        if not include_centers:
+            return super().get_center_ids(context)
+
+        if options.get("exclude_centers", None):
+            raise GearExecutionError(
+                "Cannot support both include_centers and exclude_centers "
+                "at the same time, provide either include list or exclude list"
+            )
+
+        include_centers_list = parse_string_to_list(include_centers)
+        log.info("Including centers %s", include_centers_list)
+        return include_centers_list
 
     def run(self, context: GearContext) -> None:
         """Invoke the batch scheduler app.
