@@ -257,7 +257,7 @@ After analyzing all acceptance criteria, I identified the following consolidatio
 
 1. **Payment role parsing (1.1-1.7)**: All 7 payment role fields follow the same pattern. Combined into one property testing any payment role field.
 
-2. **Organizational role parsing (1.8-1.14)**: All 7 organizational role fields follow the same pattern. Combined into one property testing any organizational role field.
+2. **Organizational role parsing (1.8-1.15)**: All 8 organizational role fields follow the same pattern. Combined into one property testing any organizational role field.
 
 3. **Deduplication properties (4.3, 5.2, 6.3, 6.4, 8.6)**: All test the same deduplication behavior. Combined into one comprehensive property.
 
@@ -275,7 +275,7 @@ After analyzing all acceptance criteria, I identified the following consolidatio
 
 *For any* DirectoryAuthorizations object with at least one organizational role field (loc_clariti_role___mpi, loc_clariti_role___orecore, loc_clariti_role___crl, loc_clariti_role___advancedmri, loc_clariti_role___physicist, loc_clariti_role___addlimaging, loc_clariti_role___reg, loc_clariti_role___addlcont) set to True, the field should be parsed correctly as a boolean value.
 
-**Validates: Requirements 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14**
+**Validates: Requirements 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15**
 
 ### Property 3: Admin Core Member Parsing
 

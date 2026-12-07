@@ -18,7 +18,7 @@ The implementation uses Python and extends existing models in the `common` packa
     - Add optional boolean fields for loc_clariti_role___u01copi, loc_clariti_role___pi, loc_clariti_role___piadmin, loc_clariti_role___copi, loc_clariti_role___subawardadmin, loc_clariti_role___addlsubaward, loc_clariti_role___studycoord, loc_clariti_role___mpi, loc_clariti_role___orecore, loc_clariti_role___crl, loc_clariti_role___advancedmri, loc_clariti_role___physicist, loc_clariti_role___addlimaging, loc_clariti_role___reg, loc_clariti_role___addlcont
     - Use Field with alias parameter to match REDCap field names
     - Set default=None for all fields
-    - _Requirements: 7.1, 1.1-1.14_
+    - _Requirements: 7.1, 1.1-1.15_
 
   - [x] 1.2 Add individual role field to DirectoryAuthorizations model
     - Add optional boolean field for ind_clar_core_role___admin
@@ -77,7 +77,7 @@ The implementation uses Python and extends existing models in the `common` packa
 
   - [ ]* 2.5 Write property test for organizational role parsing (Property 2)
     - **Property 2: Organizational Role Field Parsing**
-    - **Validates: Requirements 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14**
+    - **Validates: Requirements 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15**
     - Generate DirectoryAuthorizations with random organizational role combinations
     - Verify all organizational role fields parse correctly as boolean
     - Use hypothesis with min_size=1 for at least one organizational role
