@@ -14,8 +14,8 @@ The implementation uses Python and extends existing models in the `common` packa
 ## Tasks
 
 - [x] 1. Extend DirectoryAuthorizations data model with CLARiTI role fields
-  - [x] 1.1 Add 14 organizational role fields to DirectoryAuthorizations model
-    - Add optional boolean fields for loc_clariti_role___u01copi, loc_clariti_role___pi, loc_clariti_role___piadmin, loc_clariti_role___copi, loc_clariti_role___subawardadmin, loc_clariti_role___addlsubaward, loc_clariti_role___studycoord, loc_clariti_role___mpi, loc_clariti_role___orecore, loc_clariti_role___crl, loc_clariti_role___advancedmri, loc_clariti_role___physicist, loc_clariti_role___addlimaging, loc_clariti_role___reg
+  - [x] 1.1 Add 15 organizational role fields to DirectoryAuthorizations model
+    - Add optional boolean fields for loc_clariti_role___u01copi, loc_clariti_role___pi, loc_clariti_role___piadmin, loc_clariti_role___copi, loc_clariti_role___subawardadmin, loc_clariti_role___addlsubaward, loc_clariti_role___studycoord, loc_clariti_role___mpi, loc_clariti_role___orecore, loc_clariti_role___crl, loc_clariti_role___advancedmri, loc_clariti_role___physicist, loc_clariti_role___addlimaging, loc_clariti_role___reg, loc_clariti_role___addlcont
     - Use Field with alias parameter to match REDCap field names
     - Set default=None for all fields
     - _Requirements: 7.1, 1.1-1.14_
@@ -51,7 +51,7 @@ The implementation uses Python and extends existing models in the `common` packa
     - Accept DirectoryAuthorizations parameter
     - Return list[Activity]
     - Check for payment roles (7 fields) and cl_pay_access_level="ViewAccess"
-    - Check for organizational roles (14 fields)
+    - Check for organizational roles (15 fields)
     - Check for admin core member role
     - Build set of Activity objects for deduplication
     - Return list of unique activities
