@@ -8,7 +8,7 @@ Formerly part of [data-platform-demos](https://github.com/naccdata/data-platform
 
 ## Requirements
 
-- Python 3.10 through 3.15
+- Python 3.10 through 3.13
 - `flywheel-sdk>=20.0.0`
 - `pydantic>=2.5.2,<3`
 - `python-dateutil>=2.5.3,<3`
