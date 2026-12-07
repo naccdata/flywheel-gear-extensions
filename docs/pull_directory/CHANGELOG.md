@@ -2,6 +2,12 @@
 
 All notable changes to this gear are documented in this file.
 
+## 4.1.5
+
+* Grants CLARiTI enrollment dashboard access to CLARiTI Additional Contacts (`loc_clariti_role___addlcont`)
+* Adds `loc_clariti_role___addlcont` to the `DirectoryAuthorizations` model and its organizational roles. REDCap already returned the column with the `loc_clariti_role` checkbox export, but the model dropped it
+* Grants enrollment access only, not payment-tracker
+
 ## 4.1.4
 
 * Fixes directory record validation failing for archived contacts that were never approved
