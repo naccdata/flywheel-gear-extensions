@@ -43,6 +43,7 @@ The user management gear currently handles site-level permissions for NACC cente
 12. WHEN the REDCap_Report contains loc_clariti_role___physicist with value "1", THE User_Management_Gear SHALL parse it as an Organizational_Role
 13. WHEN the REDCap_Report contains loc_clariti_role___addlimaging with value "1", THE User_Management_Gear SHALL parse it as an Organizational_Role
 14. WHEN the REDCap_Report contains loc_clariti_role___reg with value "1", THE User_Management_Gear SHALL parse it as an Organizational_Role
+15. WHEN the REDCap_Report contains loc_clariti_role___addlcont with value "1", THE User_Management_Gear SHALL parse it as an Organizational_Role
 
 ### Requirement 2: Parse CLARiTI Individual Roles
 
@@ -103,7 +104,7 @@ The user management gear currently handles site-level permissions for NACC cente
 
 #### Acceptance Criteria
 
-1. THE DirectoryAuthorizations model SHALL include fields for all 14 organizational role checkboxes (loc_clariti_role___*)
+1. THE DirectoryAuthorizations model SHALL include fields for all 15 organizational role checkboxes (loc_clariti_role___*)
 2. THE DirectoryAuthorizations model SHALL include a field for the admin core member checkbox (ind_clar_core_role___admin)
 3. THE DirectoryAuthorizations model SHALL include a field for the payment access level (cl_pay_access_level)
 4. WHEN deserializing a REDCap_Report, THE DirectoryAuthorizations model SHALL parse checkbox values as boolean or string types

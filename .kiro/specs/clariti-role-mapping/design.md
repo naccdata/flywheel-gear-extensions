@@ -57,7 +57,7 @@ graph LR
 class DirectoryAuthorizations(BaseModel):
     # ... existing fields ...
     
-    # Organizational roles (14 fields)
+    # Organizational roles (15 fields)
     loc_clariti_role___u01copi: Optional[bool] = Field(default=None, alias="loc_clariti_role___u01copi")
     loc_clariti_role___pi: Optional[bool] = Field(default=None, alias="loc_clariti_role___pi")
     loc_clariti_role___piadmin: Optional[bool] = Field(default=None, alias="loc_clariti_role___piadmin")
@@ -72,6 +72,7 @@ class DirectoryAuthorizations(BaseModel):
     loc_clariti_role___physicist: Optional[bool] = Field(default=None, alias="loc_clariti_role___physicist")
     loc_clariti_role___addlimaging: Optional[bool] = Field(default=None, alias="loc_clariti_role___addlimaging")
     loc_clariti_role___reg: Optional[bool] = Field(default=None, alias="loc_clariti_role___reg")
+    loc_clariti_role___addlcont: Optional[bool] = Field(default=None, alias="loc_clariti_role___addlcont")
     
     # Individual role (1 field)
     ind_clar_core_role___admin: Optional[bool] = Field(default=None, alias="ind_clar_core_role___admin")
@@ -86,7 +87,7 @@ class DirectoryAuthorizations(BaseModel):
 @field_validator(
     "loc_clariti_role___u01copi",
     "loc_clariti_role___pi",
-    # ... all 14 organizational roles ...
+    # ... all 15 organizational roles ...
     "ind_clar_core_role___admin",
     mode="before",
 )
@@ -118,7 +119,7 @@ def map_clariti_roles_to_activities(
     
     Mapping rules:
     - Payment roles (7) → payment-tracker dashboard view access
-    - All organizational roles (14) → enrollment dashboard view access
+    - All organizational roles (15) → enrollment dashboard view access
     - Admin core member → both payment-tracker and enrollment view access
     - cl_pay_access_level="ViewAccess" → payment-tracker view access
     
@@ -193,7 +194,7 @@ class DirectoryAuthorizations(BaseModel):
     email: str
     # ... many more ...
     
-    # NEW: CLARiTI organizational roles (14 fields)
+    # NEW: CLARiTI organizational roles (15 fields)
     loc_clariti_role___u01copi: Optional[bool] = None
     loc_clariti_role___pi: Optional[bool] = None
     loc_clariti_role___piadmin: Optional[bool] = None
@@ -208,6 +209,7 @@ class DirectoryAuthorizations(BaseModel):
     loc_clariti_role___physicist: Optional[bool] = None
     loc_clariti_role___addlimaging: Optional[bool] = None
     loc_clariti_role___reg: Optional[bool] = None
+    loc_clariti_role___addlcont: Optional[bool] = None
     
     # NEW: CLARiTI individual role (1 field)
     ind_clar_core_role___admin: Optional[bool] = None
@@ -255,7 +257,7 @@ After analyzing all acceptance criteria, I identified the following consolidatio
 
 1. **Payment role parsing (1.1-1.7)**: All 7 payment role fields follow the same pattern. Combined into one property testing any payment role field.
 
-2. **Organizational role parsing (1.8-1.14)**: All 7 organizational role fields follow the same pattern. Combined into one property testing any organizational role field.
+2. **Organizational role parsing (1.8-1.15)**: All 8 organizational role fields follow the same pattern. Combined into one property testing any organizational role field.
 
 3. **Deduplication properties (4.3, 5.2, 6.3, 6.4, 8.6)**: All test the same deduplication behavior. Combined into one comprehensive property.
 
@@ -271,9 +273,9 @@ After analyzing all acceptance criteria, I identified the following consolidatio
 
 ### Property 2: Organizational Role Field Parsing
 
-*For any* DirectoryAuthorizations object with at least one organizational role field (loc_clariti_role___mpi, loc_clariti_role___orecore, loc_clariti_role___crl, loc_clariti_role___advancedmri, loc_clariti_role___physicist, loc_clariti_role___addlimaging, loc_clariti_role___reg) set to True, the field should be parsed correctly as a boolean value.
+*For any* DirectoryAuthorizations object with at least one organizational role field (loc_clariti_role___mpi, loc_clariti_role___orecore, loc_clariti_role___crl, loc_clariti_role___advancedmri, loc_clariti_role___physicist, loc_clariti_role___addlimaging, loc_clariti_role___reg, loc_clariti_role___addlcont) set to True, the field should be parsed correctly as a boolean value.
 
-**Validates: Requirements 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14**
+**Validates: Requirements 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15**
 
 ### Property 3: Admin Core Member Parsing
 
