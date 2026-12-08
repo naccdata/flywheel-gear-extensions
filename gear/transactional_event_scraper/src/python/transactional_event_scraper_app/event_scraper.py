@@ -34,6 +34,7 @@ from event_capture.event_capture import VisitEventCapture
 from event_capture.event_generator import EventGenerator
 from event_capture.event_processor import QCEventProcessor, SubmitEventProcessor
 from event_capture.models import DateRange, UnmatchedSubmitEvents
+from event_capture.submission_time import SubmissionTimeStrategy, log_created_time
 from flywheel_adaptor.flywheel_proxy import ProjectAdaptor
 
 log = logging.getLogger(__name__)
@@ -79,6 +80,7 @@ class EventScraper:
         dry_run: bool = False,
         date_filter: Optional[DateRange] = None,
         form_configs: Optional[FormProjectConfigs] = None,
+        submission_time: SubmissionTimeStrategy = log_created_time,
     ) -> None:
         """Initialize the EventScraper.
 
@@ -92,6 +94,9 @@ class EventScraper:
             date_filter: Optional date range for filtering files
             form_configs: optional form module configs used to resolve the
                 module-specific date field for visit extraction
+            submission_time: strategy returning the submission time of a QC
+                status log. Defaults to the creation time of its current
+                version.
         """
         self._project = project
         self._event_capture = event_capture
@@ -109,6 +114,7 @@ class EventScraper:
             event_generator=self._event_generator,
             unmatched_events=self._unmatched_events,
             date_filter=date_filter,
+            submission_time=submission_time,
         )
 
         self._qc_processor = QCEventProcessor(
@@ -119,6 +125,7 @@ class EventScraper:
             dry_run=dry_run,
             date_filter=date_filter,
             form_configs=form_configs,
+            submission_time=submission_time,
         )
 
     def scrape_events(self) -> None:

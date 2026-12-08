@@ -63,6 +63,11 @@
       "type": "string",
       "optional": true
     },
+    "use_first_version_time": {
+      "description": "Date submit events and apply start_date/end_date using the creation time of the first version of each QC status log, instead of the current version",
+      "type": "boolean",
+      "default": false
+    },
     "apikey_path_prefix": {
       "description": "AWS parameter path prefix for API key",
       "type": "string",
