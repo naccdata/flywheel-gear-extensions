@@ -232,6 +232,69 @@ def generate_unique_record_id(
     )
 
 
+def should_use_current_redcap_record_id(
+    dry_run: bool,
+    redcap_proj: REDCapProject,
+    session: ContainerOutput,
+    proxy: FlywheelProxy,
+) -> bool:
+    """Reports whether the session's FW-recorded record_id is appropriate to
+    use for the record in REDCap.
+
+    Args:
+        dry_run: flag for dry run (data collected but no modifications)
+        redcap_proj: RedcapProject to check for match in record
+        session: ContainerOutput
+        proxy: FlywheelProxy to check for uniqueness of record_id on Flywheel
+
+    Returns:
+        True if there is no conflict with the REDCap record_id from the session,
+        otherwise false
+    """
+
+    if session.info.get("record_id"):
+        prev_id = session.info["record_id"]
+
+        # check other sessions on Flywheel
+        fw_project = proxy.get_container_by_id(session.project)
+        for proj_ses in fw_project.sessions():
+            if proj_ses.id == session.id:
+                continue
+
+            ses = proxy.get_container_by_id(proj_ses.id)
+            ses.reload()
+            if ses.info.get("record_id") == prev_id:
+                log.info(f"Found {prev_id} in {ses.label} ({ses.id})")
+                return False
+
+        # check for existing record in REDCap
+        redcap_record_list = redcap_proj.export_records(
+            record_ids=[prev_id], fields=["fwid"]
+        )
+        # nothing in REDCap means the exiting record_id is okay to use
+        if len(redcap_record_list) == 0:
+            return True
+        # multiple records should not happen: inspection necessary
+        if len(redcap_record_list) > 1:
+            tag_fail(
+                dry_run,
+                session,
+                f"Expected at most one record for {prev_id}, "
+                f"but got {len(redcap_record_list)}",
+            )
+        redcap_record = redcap_record_list[0]
+        if isinstance(redcap_record, str):
+            tag_fail(
+                dry_run, session, f"Expected dict from REDCap but got '{redcap_record}'"
+            )
+        assert isinstance(redcap_record, dict), (
+            "variable redcap_record from REDCap must be a dict"
+        )
+        if redcap_record.get("fwid") is not None:
+            return session.id == redcap_record["fwid"]
+    return False
+
+
 def import_new_record_for_session(
     dry_run: bool,
     redcap_con: REDCapConnection,
@@ -250,23 +313,33 @@ def import_new_record_for_session(
         proxy: FlywheelProxy to check for uniqueness of record_id on Flywheel
     """
 
-    assert session_info_to_import.adcid is not None
-    record_id = generate_unique_record_id(
-        dry_run, session, proxy, session_info_to_import.adcid
+    redcap_proj = REDCapProject.create(redcap_con)
+    log.info(
+        f"Connected to REDCapProject with pid {redcap_proj.pid} "
+        f"and title {redcap_proj.title}"
     )
-    final_session_info_to_import: dict = {"record_id": record_id}
+
+    assert session_info_to_import.adcid is not None
+    if should_use_current_redcap_record_id(dry_run, redcap_proj, session, proxy):
+        record_id = session.info["record_id"]
+        log.info(f"Using existing REDCap record_id '{record_id}'")
+    else:
+        log.info("Will generate unique record_id for REDCap")
+        record_id = generate_unique_record_id(
+            dry_run, session, proxy, session_info_to_import.adcid
+        )
+        log.info(f"Generated new REDCap record_id {record_id}")
+
+    final_session_info_to_import: dict = {
+        "record_id": record_id,
+        "image_submission_ecrf_complete": "0",
+    }
     final_session_info_to_import.update(
         session_info_to_import.model_dump(exclude_none=True)
     )
     log.info("final session_info_to_import:")
     for key, val in final_session_info_to_import.items():
         log.info(f"\t{key}: {val}")
-
-    redcap_proj = REDCapProject.create(redcap_con)
-    log.info(
-        f"Connected to REDCapProject with pid {redcap_proj.pid} "
-        f"and title {redcap_proj.title}"
-    )
 
     if record_id:
         if dry_run:
