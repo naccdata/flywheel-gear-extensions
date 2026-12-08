@@ -13,7 +13,8 @@ from redcap_api.redcap_connection import REDCapSuperUserConnection
 from redcap_api.redcap_parameter_store import REDCapParameters
 
 from centers.center_group import (
-    CenterMetadata,
+    CenterError,
+    CenterGroup,
     FormIngestProjectMetadata,
     REDCapProjectInput,
     StudyREDCapMetadata,
@@ -29,7 +30,6 @@ from gear_execution.gear_execution import (
 from inputs.context_parser import ConfigParseError, get_config
 from inputs.parameter_store import ParameterError, ParameterStore
 from inputs.yaml import YAMLReadError, load_from_stream
-from keys.keys import DefaultValues
 from redcap_project_creation_app.main import run
 
 log = logging.getLogger(__name__)
@@ -159,26 +159,19 @@ class REDCapProjectCreation(GearExecutionEnvironment):
                 log.warning("Cannot find Flywheel group for Center ID %s", center.group)
                 continue
 
-            center_metadata_prj = group_adaptor.find_project(
-                DefaultValues.METADATA_PRJ_LBL
-            )
-            if not center_metadata_prj:
-                log.warning("Cannot find metadata project in group %s", center.group)
-                continue
-
-            info = center_metadata_prj.get_info()
-            if not info or "studies" not in info:
-                log.warning("Studies metadata not found in %s/metadata", center.group)
-                continue
-
             try:
-                center_metadata = CenterMetadata.model_validate(info)
-            except ValidationError as error:
+                center_group = CenterGroup.get_center_group(adaptor=group_adaptor)
+                center_metadata = center_group.get_project_info()
+            except CenterError as error:
                 log.error(
-                    "Studies info in %s/metadata does not match expected format: %s",
+                    "Unable to read center metadata for group %s: %s",
                     center.group,
                     error,
                 )
+                continue
+
+            if not center_metadata.studies:
+                log.warning("Studies metadata not found in %s/metadata", center.group)
                 continue
 
             study_metadata = center_metadata.studies.get(study_id)
