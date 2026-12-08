@@ -6,6 +6,7 @@ import re
 import sys
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional, Type, TypeVar
+from urllib.parse import urlsplit
 
 import flywheel
 from flywheel.client import Client
@@ -33,6 +34,31 @@ log = logging.getLogger(__name__)
 
 class GearExecutionError(Exception):
     """Exception class for gear execution errors."""
+
+
+DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
+def get_site_url(host: str) -> str:
+    """Builds the Flywheel site URL from an SDK API host.
+
+    Args:
+      host: API host like https://naccdata.flywheel.io:443/api
+    Returns:
+      the scheme and host name, with the port only if it is not the default
+      for the scheme.
+    Raises:
+      GearExecutionError: if the host has no scheme or host name.
+    """
+    parts = urlsplit(host)
+    if not parts.scheme or not parts.hostname:
+        raise GearExecutionError(f"Cannot determine site URL from host '{host}'")
+
+    site_url = f"{parts.scheme}://{parts.hostname}"
+    if parts.port and parts.port != DEFAULT_PORTS.get(parts.scheme):
+        site_url += f":{parts.port}"
+
+    return site_url
 
 
 class ClientWrapper:
@@ -66,6 +92,19 @@ class ClientWrapper:
         """
         api_client = self.__client.api_client  # type: ignore
         return api_client.configuration.host
+
+    @property
+    def site_url(self) -> str:
+        """Returns the URL of the Flywheel site for this client.
+
+        The SDK host has the form https://naccdata.flywheel.io:443/api. This
+        drops the /api path and the default port for the scheme, so the result
+        is like https://naccdata.flywheel.io. A non-default port is kept.
+
+        Returns:
+          the base URL of the Flywheel web site.
+        """
+        return get_site_url(self.host)
 
     @property
     def dry_run(self) -> bool:

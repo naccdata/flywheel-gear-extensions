@@ -191,8 +191,7 @@ class ParticipantTransferVisitor(GearExecutionEnvironment):
 
         client = EmailClient(client=create_ses_client(), source=sender_email)
 
-        # client.host is like https://naccdata.flywheel.io:443/api
-        host_url = f"{self.client.host.rsplit(':', 1)[0]}"
+        host_url = self.client.site_url
         job_log_url = f"{host_url}/#/jobs/{job_id}" if job_id else f"{host_url}/#/jobs/"
         project_url = f"{host_url}/#/projects/{project.id}/info"
 
