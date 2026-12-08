@@ -37,7 +37,7 @@ common/
 │   └── example_package.py
 └── test/python/example_package_test/
     ├── BUILD
-    └── .gitkeep
+    └── __init__.py
 ```
 
 **Note:** You can specify a different output directory if needed for custom package hierarchies.

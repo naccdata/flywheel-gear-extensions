@@ -17,8 +17,8 @@ from typing import Any, Dict, List
 from unittest.mock import Mock, patch
 
 import pytest
-from conftest import MockGearContext, MockParameterStore
 
+from directory_app_test.conftest import MockGearContext, MockParameterStore
 from gear_execution.gear_execution import ClientWrapper, GearExecutionError
 from inputs.parameter_store import ParameterError
 from users.event_models import EventCategory, EventType, UserContext, UserProcessEvent
