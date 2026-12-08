@@ -2,6 +2,9 @@
 
 All notable changes to this gear are documented in this file.
 
+## Unreleased
+* Reads center studies metadata through `CenterGroup` instead of parsing the metadata project info directly
+
 ## 1.2.1
 * Fixes loading the input file
 
