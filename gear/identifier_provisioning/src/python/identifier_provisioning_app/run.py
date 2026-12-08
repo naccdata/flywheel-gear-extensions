@@ -153,8 +153,7 @@ class IdentifierProvisioningVisitor(GearExecutionEnvironment):
         target_emails = context.config.opts.get("target_emails", "nacchelp@uw.edu")
         target_emails = [x.strip() for x in target_emails.split(",")]
 
-        # client.host is like https://naccdata.flywheel.io:443/api
-        host_url = f"{self.client.host.rsplit(':', 1)[0]}"
+        host_url = self.client.site_url
         project_url = f"{host_url}/#/projects/{project.id}/info"
 
         with open(input_path, mode="r", encoding="utf-8-sig") as csv_file:

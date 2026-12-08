@@ -208,13 +208,7 @@ class DirectoryPullVisitor(GearExecutionEnvironment):
                     # project.group is the group ID/label (e.g., "nacc")
                     project_name = f"{project.group}/{project.label}"
 
-                    # Get site URL from client host
-                    # Host is in format "https://flywheel.naccdata.org/api"
-                    host = self.client.host
-                    if host:
-                        # Remove /api suffix if present
-                        site_url = host.rstrip("/api").rstrip("/")
-                        project_url = f"{site_url}/#/projects/{dest_id}/info"
+                    project_url = f"{self.client.site_url}/#/projects/{dest_id}/info"
             except Exception as error:
                 log.warning(
                     "Could not get project details for email: %s",
