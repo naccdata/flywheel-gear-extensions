@@ -34,7 +34,7 @@ from gear_execution.gear_trigger import (
     trigger_gear,
 )
 from inputs.parameter_store import URLParameter
-from jobs.job_poll import JobPoll
+from jobs.job_poll import IN_FLIGHT_STATES, JobPoll
 from keys.keys import DefaultValues
 from nacc_common.qc_report import QCTransformerError
 from notifications.email import EmailClient
@@ -529,12 +529,12 @@ class FormSchedulerQueue:
         Raises:
             GearExecutionError: if problems occur while processing
         """
-        # Build search string to find running/pending jobs for this project
+        # Build search string to find in-flight (pending/scheduled/running) jobs
         # Used to ensure we don't start new pipelines while others are running
         search_str = JobPoll.generate_search_string(
             project_ids_list=[self.__project.id],
             gears_list=self.__pipeline_configs.gears,
-            states_list=["running", "pending"],
+            states_list=IN_FLIGHT_STATES,
         )
 
         # Process pipelines in configured order

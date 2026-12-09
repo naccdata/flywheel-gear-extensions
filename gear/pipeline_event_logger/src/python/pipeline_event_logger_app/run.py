@@ -19,7 +19,7 @@ from gear_execution.gear_execution import (
     InputFileWrapper,
 )
 from inputs.parameter_store import ParameterStore
-from jobs.job_poll import JobPoll
+from jobs.job_poll import IN_FLIGHT_STATES, JobPoll
 from pipeline_event_logger_app.main import PipelineEventLogger
 from pipeline_event_logger_app.qc_reader import QCErrorConfig
 from s3.s3_bucket import S3BucketInterface
@@ -153,7 +153,7 @@ class PipelineEventLoggerVisitor(GearExecutionEnvironment):
             search_str = JobPoll.generate_search_string(
                 project_ids_list=[project_id],
                 gears_list=[gear_name],
-                states_list=["running", "pending"],
+                states_list=IN_FLIGHT_STATES,
             )
             # Wait for other instances that were queued before this job.
             # Only waiting on older jobs avoids deadlock: if two jobs start
