@@ -2,7 +2,7 @@
 
 import logging
 import time
-from typing import List, Optional
+from typing import List, Optional, Sequence
 
 from flywheel.models.job import Job
 
@@ -10,6 +10,11 @@ from flywheel_adaptor.flywheel_proxy import FlywheelProxy
 from gear_execution.gear_execution import GearExecutionError
 
 log = logging.getLogger(__name__)
+
+# Job states in which a job has not finished: it is waiting to be run or is
+# running. Flywheel 23.0 adds "scheduled"; states are compared as plain strings
+# so this works on SDK 22.x as well.
+IN_FLIGHT_STATES: Sequence[str] = ("pending", "scheduled", "running")
 
 
 class JobPoll:
@@ -27,7 +32,7 @@ class JobPoll:
         sleep_total = 0
         sleep_interval = 30
         response_interval = 1800  # 30 mins
-        while job.state in ["pending", "running"]:
+        while job.state in IN_FLIGHT_STATES:
             # add log message to prevent being unresponsive
             if (sleep_total % response_interval) == 0:
                 log.info("Job %s is still %s", job.id, job.state)
@@ -94,7 +99,7 @@ class JobPoll:
     def generate_search_string(
         project_ids_list: Optional[List[str]] = None,
         gears_list: Optional[List[str]] = None,
-        states_list: Optional[List[str]] = None,
+        states_list: Optional[Sequence[str]] = None,
     ) -> str:
         """Generates the search string for polling jobs.
 
@@ -154,7 +159,7 @@ class JobPoll:
         search_str = JobPoll.generate_search_string(
             project_ids_list=[project_id],
             gears_list=[gear_name],
-            states_list=["running", "pending"],
+            states_list=IN_FLIGHT_STATES,
         )
 
         matched_jobs = proxy.find_jobs(search_str)
@@ -182,7 +187,7 @@ class JobPoll:
         search_str = cls.generate_search_string(
             project_ids_list=project_ids_list,
             gears_list=downstream_gears,
-            states_list=["running", "pending"],
+            states_list=IN_FLIGHT_STATES,
         )
 
         cls.wait_for_pipeline(proxy, search_str)
