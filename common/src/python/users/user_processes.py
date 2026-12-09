@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from abc import ABC, abstractmethod
 from collections import defaultdict, deque
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Dict, Generic, List, Optional, TypeVar
 
 if TYPE_CHECKING:
@@ -1116,6 +1116,39 @@ class UnclaimedUserProcess(BaseUserProcess[ActiveUserEntry]):
         queue.apply(self)
 
 
+def _get_last_login(fw_user: Optional[User]) -> Optional[datetime]:
+    """Gets the time of the last login of a Flywheel user.
+
+    The SDK declares `lastlogin` as a string (ISO 8601 timestamp); it is unset
+    (None) for a user who has never logged in. A timestamp without a time zone
+    is taken to be UTC. A timestamp that cannot be parsed is logged and treated
+    as a user who has never logged in.
+
+    Args:
+      fw_user: the Flywheel user, or None
+    Returns:
+      the last login time (timezone-aware), or None if the user is missing,
+      never logged in, or has an unparseable timestamp
+    """
+    if fw_user is None:
+        return None
+    last_login = fw_user.lastlogin
+    if not last_login:
+        return None
+    try:
+        parsed = datetime.fromisoformat(last_login)
+    except ValueError:
+        log.warning(
+            "Ignoring unparseable lastlogin %r for Flywheel user %s",
+            last_login,
+            fw_user.id,
+        )
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
 class ActiveUserProcess(BaseUserProcess[ActiveUserEntry]):
     """Defines the process for active user entries relative to the COManage
     registry.
@@ -1242,7 +1275,7 @@ class ActiveUserProcess(BaseUserProcess[ActiveUserEntry]):
         claimed = self.__get_claimed(person_list)
         if claimed:
             # Store the whole RegistryPerson object instead of just the ID
-            entry.register(claimed[0])
+            entry.register(self.__select_claimed(entry, claimed))
             self.__claimed_queue.enqueue(entry)
             return
 
@@ -1277,6 +1310,65 @@ class ActiveUserProcess(BaseUserProcess[ActiveUserEntry]):
         if incomplete_claim_event:
             self.collector.collect(incomplete_claim_event)
         return True
+
+    def __select_claimed(
+        self, entry: ActiveUserEntry, claimed: List[RegistryPerson]
+    ) -> RegistryPerson:
+        """Selects the claimed person to register for the entry.
+
+        With one claimed person, that person is returned. With several, the
+        person whose Flywheel user (user id is the registry ID) has the most
+        recent login is chosen, falling back to the first claimed person if
+        none has logged in. On equal login times the earlier person in the
+        registry list order wins. Reports the duplicate via the event collector.
+
+        Args:
+          entry: the user entry
+          claimed: the claimed registry persons for the entry (non-empty)
+        Returns:
+          the registry person to register with the entry
+        """
+        if len(claimed) == 1:
+            return claimed[0]
+
+        selected: Optional[RegistryPerson] = None
+        latest_login: Optional[datetime] = None
+        for person in claimed:
+            registry_id = person.registry_id()
+            if not registry_id:
+                continue
+            fw_user = self.__env.find_user(registry_id)
+            login = _get_last_login(fw_user)
+            if login is not None and (latest_login is None or login > latest_login):
+                selected = person
+                latest_login = login
+
+        if selected is not None:
+            reason = (
+                "most recent Flywheel login "
+                f"({latest_login.isoformat() if latest_login else None})"
+            )
+        else:
+            selected = claimed[0]
+            reason = "no Flywheel user has logged in; using first claimed person"
+
+        registry_ids = [person.registry_id() or "<none>" for person in claimed]
+        message = (
+            f"Multiple claimed registry records match {entry.auth_email}: "
+            f"registry IDs {', '.join(registry_ids)}. "
+            f"Chose {selected.registry_id() or '<none>'}: {reason}"
+        )
+        log.warning("%s (user %s)", message, entry.email)
+        self.collector.collect(
+            UserProcessEvent(
+                event_type=EventType.ERROR,
+                category=EventCategory.DUPLICATE_USER_RECORDS,
+                user_context=UserContext.from_user_entry(entry),
+                message=message,
+                action_needed="merge_duplicate_registry_records",
+            )
+        )
+        return selected
 
     def __get_claimed(self, person_list: List[RegistryPerson]) -> List[RegistryPerson]:
         """Builds the sublist of claimed members of the person list.
