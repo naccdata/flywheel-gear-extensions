@@ -1,0 +1,59 @@
+"""Tests that the pipeline event logger waits for older instances of itself
+that are in the `scheduled` state."""
+
+from unittest.mock import Mock, patch
+
+import pytest
+
+from gear_execution.gear_execution import ClientWrapper, GearExecutionError
+from pipeline_event_logger_app.run import PipelineEventLoggerVisitor
+from test_mocks.mock_flywheel import MockFlywheelProxy, MockJob
+
+GEAR_NAME = "pipeline-event-logger"
+PROJECT_ID = "project-1"
+
+
+@pytest.fixture
+def proxy() -> MockFlywheelProxy:
+    return MockFlywheelProxy()
+
+
+@pytest.fixture
+def visitor(proxy: MockFlywheelProxy) -> PipelineEventLoggerVisitor:
+    client = Mock(spec=ClientWrapper)
+    client.get_proxy.return_value = proxy
+    return PipelineEventLoggerVisitor(
+        client=client,
+        file_input=Mock(),
+        upstream_gear_name="upstream",
+        event_capture=None,
+        event_actions={},
+    )
+
+
+@pytest.fixture
+def context() -> Mock:
+    context = Mock()
+    context.config.job = {"id": "b-current"}
+    context.config.destination = {"id": PROJECT_ID}
+    context.manifest.name = GEAR_NAME
+    return context
+
+
+@pytest.mark.parametrize("state", ["pending", "scheduled", "running"])
+def test_waits_for_older_in_flight_instance(visitor, proxy, context, state):
+    older = MockJob(
+        job_id="a-older",
+        states=[state, "complete"],
+        gear_name=GEAR_NAME,
+        project_id=PROJECT_ID,
+    )
+    proxy.add_job(older)
+
+    with (
+        patch("jobs.job_poll.time.sleep"),
+        pytest.raises(GearExecutionError),  # input file is not registered
+    ):
+        visitor.run(context)
+
+    assert older.reload_count == 1
