@@ -2,7 +2,6 @@
 
 import json
 import logging
-from typing import NoReturn
 
 from flywheel.models.container_output import ContainerOutput
 from redcap_api.redcap_connection import REDCapConnection
@@ -11,41 +10,11 @@ from redcap_api.redcap_project import REDCapProject
 
 from flywheel_adaptor.flywheel_proxy import FlywheelProxy
 from redcap_imaging_forms.image_submission_form import ImageSubmissionForm
+from redcap_imaging_forms.tagging import tag_fail, tag_pass
 
 log = logging.getLogger(__name__)
 
-pass_tag = "redcap-image-form-importer-PASS"
-fail_tag = "redcap-image-form-importer-FAIL"
-
-
-def tag_pass(session: ContainerOutput) -> None:
-    """Handles the gear's tagging when it has completed successfully.
-
-    Args:
-        session: target Flywheel session
-    """
-    if fail_tag in session.tags:
-        session.delete_tag(fail_tag)
-    if pass_tag not in session.tags:
-        session.add_tag(pass_tag)
-
-
-def tag_fail(dry_run: bool, session: ContainerOutput | None, msg: str) -> NoReturn:
-    """Handles gear-related tagging upon failure and exits.
-
-    Args:
-        dry_run: flag for dry run (data collected but no modifications)
-        session: target Flywheel session
-        msg: string that describes the failure reason
-    """
-    if not dry_run and session is not None:
-        if pass_tag in session.tags:
-            session.delete_tag(pass_tag)
-        if fail_tag not in session.tags:
-            session.add_tag(fail_tag)
-    log.error(msg)
-    exit(1)
-
+gear_name = "redcap-image-form-creator"
 
 # Names of REDCap variables that are common across session types
 all_types_variables_to_import: list[str] = [
@@ -131,12 +100,14 @@ def verify_import_permitted(
     """
     if redcap_variable not in redcap_record:
         tag_fail(
+            gear_name,
             dry_run,
             session,
             f"Expected {redcap_variable} in REDCap record {redcap_record['record_id']}",
         )
     if redcap_record[redcap_variable] != str(value_to_indicate_permitted):
         tag_fail(
+            gear_name,
             dry_run,
             session,
             f"Expected {redcap_variable} to be '{value_to_indicate_permitted}' "
@@ -174,8 +145,8 @@ def import_content_from_redcap_to_flywheel(
         )
 
     for key, val in content.items():
-        if '"' in val:
-            content[key] = val.replace('"', "'")  # double-quotes prohibited
+        if '"' in val:  # double-quotes cause problems for redcap-processor gear
+            content[key] = val.replace('"', "'")
             log.warning(f'sanitized {key}: "{val}" -> "{content[key]}"')
     content_to_import = json.dumps(content, indent=4)
 
@@ -196,7 +167,7 @@ def import_content_from_redcap_to_flywheel(
         log.info(f"Writing to '{out_json_name}'")
         with open(out_json_name, "w") as output_json:
             output_json.write(content_to_import)
-        tag_pass(session)
+        tag_pass(gear_name, session)
 
 
 def verify_flywheel_matches_redcap(
@@ -221,12 +192,14 @@ def verify_flywheel_matches_redcap(
             continue
         if var not in fw_record_dict:
             tag_fail(
+                gear_name,
                 dry_run,
                 session,
                 f"Missing {var} from Flywheel session data",
             )
         if str(fw_record_dict[var]) != redcap_record[var]:
             tag_fail(
+                gear_name,
                 dry_run,
                 session,
                 f"Mismatch for {var}: FW gives '{fw_record_dict[var]}' "
@@ -254,6 +227,7 @@ def get_redcap_record(
     redcap_record_list = redcap_proj.export_records(record_ids=[record_id])
     if len(redcap_record_list) != 1:
         tag_fail(
+            gear_name,
             dry_run,
             session,
             f"Expected exactly one record for {record_id}, "
@@ -262,7 +236,10 @@ def get_redcap_record(
     redcap_record = redcap_record_list[0]
     if isinstance(redcap_record, str):
         tag_fail(
-            dry_run, session, f"Expected dict from REDCap but got '{redcap_record}'"
+            gear_name,
+            dry_run,
+            session,
+            f"Expected dict from REDCap but got '{redcap_record}'",
         )
     assert isinstance(redcap_record, dict), (
         "variable redcap_record from REDCap must be a dict"
@@ -355,7 +332,12 @@ def run(
     session = proxy.get_container_by_id(session_id)
     if session.container_type != "session":
         if session.parents.get("project") is None:
-            tag_fail(dry_run, None, f"Expected session, not {session.container_type}")
+            tag_fail(
+                gear_name,
+                dry_run,
+                None,
+                f"Expected session, not {session.container_type}",
+            )
         log.info(f"Looking for session in parent of {session.container_type}")
         session = proxy.get_container_by_id(session.parents[0])
         if session.container_type != "session":
@@ -363,11 +345,15 @@ def run(
             session = proxy.get_container_by_id(session.parents[0])
             if session.container_type != "session":
                 tag_fail(
-                    dry_run, None, f"Expected session, not {session.container_type}"
+                    gear_name,
+                    dry_run,
+                    None,
+                    f"Expected session, not {session.container_type}",
                 )
 
     if "record_id" not in session.info:
         tag_fail(
+            gear_name,
             dry_run,
             session,
             f"Missing record_id in session {session.subject.label}::{session.label} "

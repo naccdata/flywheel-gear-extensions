@@ -1,5 +1,5 @@
 import logging
-from typing import Any, ClassVar, Final, Optional
+from typing import Any, ClassVar, Optional
 
 from flywheel.models.acquisition import Acquisition
 from flywheel.models.container_output import ContainerOutput
@@ -59,7 +59,7 @@ class ImageSubmissionForm(BaseModel):
 
     # PET-specific mapping to search for each allowed tracer code
     # Keys have precedence and no key or list item should contain another
-    _pet_matches_for_code: Final[dict[str, list[str]]] = {
+    _pet_matches_for_code: ClassVar[dict[str, list[str]]] = {
         "FBB": ["Florbetaben"],
         "FBP": ["Florbetapir"],
         "FTP": ["Flortaucipir"],
@@ -158,7 +158,7 @@ class ImageSubmissionForm(BaseModel):
         elif current != value:
             self._add_conflict(
                 field_name,
-                f'; Expected "{current}" not "{value}" for {field_name} '
+                f' Expected "{current}" not "{value}" for {field_name} '
                 f"from {info_context}",
             )
 
@@ -234,7 +234,8 @@ class ImageSubmissionForm(BaseModel):
                     if possible_match.lower() in self.tracer.lower():
                         self.tracer = redcap_code
                         return
-        self.tracer = "Unknown"
+            self._add_conflict("tracer", f"unrecognized tracer {self.tracer}")
+            self.tracer = "Unknown"
 
     def _inspect_pet(self, pet_file: FileEntry) -> None:
         """Inspects file for PET-specific information.
@@ -271,7 +272,6 @@ class ImageSubmissionForm(BaseModel):
                             f"['{ris}']...['Radiopharmaceutical']"
                             f" in {pet_file.name}",
                         )
-        self._sanitize_tracer()
 
     def _inspect_acquisition(
         self,
@@ -317,12 +317,12 @@ class ImageSubmissionForm(BaseModel):
                 self._add_conflict(
                     "fw_header", f'"header" missing from {reloaded_file.name}'
                 )
-                return
+                continue
             if "dicom" not in reloaded_file.info["header"]:
                 self._add_conflict(
                     "fw_dicom", f'"dicom" missing from {reloaded_file.name}["header"]'
                 )
-                return
+                continue
             if "StudyDate" in reloaded_file.info["header"]["dicom"]:
                 studydt = reloaded_file.info["header"]["dicom"]["StudyDate"]
                 studydt = studydt[:4] + "-" + studydt[4:6] + "-" + studydt[6:]
@@ -350,6 +350,7 @@ class ImageSubmissionForm(BaseModel):
         self.__conflicts = {}
         for acq in session.acquisitions():
             self._inspect_acquisition(fw_mri_series, acq, proxy)
+        self._sanitize_tracer()
         for field_name, reason in self.__conflicts.items():
             log.warning(f"{field_name}: {reason}")
             # Setting to None causes check_required_fields() to flag
