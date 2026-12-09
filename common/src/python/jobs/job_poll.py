@@ -134,7 +134,7 @@ class JobPoll:
             if job:
                 log.info(
                     f"A pipeline with current job {job.id} is "
-                    + "running, waiting for completion"
+                    + "in flight, waiting for completion"
                 )
                 # at least for now we don't really care about the state
                 # of other submission pipelines, we just wait for it to finish
