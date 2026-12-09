@@ -1120,23 +1120,30 @@ def _get_last_login(fw_user: Optional[User]) -> Optional[datetime]:
     """Gets the time of the last login of a Flywheel user.
 
     The SDK declares `lastlogin` as a string (ISO 8601 timestamp); it is unset
-    (None) for a user who has never logged in.
+    (None) for a user who has never logged in. A timestamp without a time zone
+    is taken to be UTC. A timestamp that cannot be parsed is logged and treated
+    as a user who has never logged in.
 
     Args:
       fw_user: the Flywheel user, or None
     Returns:
-      the last login time, or None if the user is missing or never logged in
+      the last login time (timezone-aware), or None if the user is missing,
+      never logged in, or has an unparseable timestamp
     """
     if fw_user is None:
         return None
     last_login = fw_user.lastlogin
     if not last_login:
         return None
-    parsed = (
-        last_login
-        if isinstance(last_login, datetime)
-        else datetime.fromisoformat(last_login)
-    )
+    try:
+        parsed = datetime.fromisoformat(last_login)
+    except ValueError:
+        log.warning(
+            "Ignoring unparseable lastlogin %r for Flywheel user %s",
+            last_login,
+            fw_user.id,
+        )
+        return None
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed
@@ -1312,7 +1319,8 @@ class ActiveUserProcess(BaseUserProcess[ActiveUserEntry]):
         With one claimed person, that person is returned. With several, the
         person whose Flywheel user (user id is the registry ID) has the most
         recent login is chosen, falling back to the first claimed person if
-        none has logged in. Reports the duplicate via the event collector.
+        none has logged in. On equal login times the earlier person in the
+        registry list order wins. Reports the duplicate via the event collector.
 
         Args:
           entry: the user entry
@@ -1336,7 +1344,10 @@ class ActiveUserProcess(BaseUserProcess[ActiveUserEntry]):
                 latest_login = login
 
         if selected is not None:
-            reason = f"most recent Flywheel login ({latest_login})"
+            reason = (
+                "most recent Flywheel login "
+                f"({latest_login.isoformat() if latest_login else None})"
+            )
         else:
             selected = claimed[0]
             reason = "no Flywheel user has logged in; using first claimed person"
@@ -1345,7 +1356,7 @@ class ActiveUserProcess(BaseUserProcess[ActiveUserEntry]):
         message = (
             f"Multiple claimed registry records match {entry.auth_email}: "
             f"registry IDs {', '.join(registry_ids)}. "
-            f"Chose {selected.registry_id()}: {reason}"
+            f"Chose {selected.registry_id() or '<none>'}: {reason}"
         )
         log.warning("%s (user %s)", message, entry.email)
         self.collector.collect(
