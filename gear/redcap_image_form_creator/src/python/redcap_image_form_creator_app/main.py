@@ -311,9 +311,7 @@ def import_new_record_for_session(
         )
         log.info(f"Generated new REDCap record_id {record_id}")
 
-    final_session_info_to_import: dict = {
-        "record_id": record_id
-    }
+    final_session_info_to_import: dict = {"record_id": record_id}
     final_session_info_to_import.update(
         session_info_to_import.model_dump(exclude_none=True)
     )
