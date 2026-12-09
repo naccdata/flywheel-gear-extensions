@@ -270,11 +270,11 @@ class MockJob:
         self.gear_info = SimpleNamespace(name=gear_name)
         self.parents = SimpleNamespace(project=project_id)
         self.reload_count = 0
-        self.__states = list(states)
+        self._states = list(states)
 
     @property
     def state(self) -> str:
-        return self.__states[min(self.reload_count, len(self.__states) - 1)]
+        return self._states[min(self.reload_count, len(self._states) - 1)]
 
     def reload(self) -> "MockJob":
         self.reload_count += 1
@@ -304,6 +304,9 @@ class MockFlywheelProxy(FlywheelProxy):
         JobPoll.generate_search_string.
 
         Only the current state of each job is matched.
+
+        Raises:
+            ValueError: if the search has no terms or uses an unknown field
         """
         fields = {
             "state": lambda job: job.state,
@@ -311,14 +314,17 @@ class MockFlywheelProxy(FlywheelProxy):
             "parents.project": lambda job: job.parents.project,
         }
         terms = re.findall(r"([\w.]+)=\|\[([^\]]*)\]", search_str)
+        if not terms:
+            raise ValueError(f"No recognized filter terms in search: {search_str!r}")
+        unknown = [name for name, _ in terms if name not in fields]
+        if unknown:
+            raise ValueError(
+                f"Unsupported job filter field(s) {unknown} in search: {search_str!r}"
+            )
         return [
             job
             for job in self._jobs
-            if all(
-                fields[name](job) in values.split(",")
-                for name, values in terms
-                if name in fields
-            )
+            if all(fields[name](job) in values.split(",") for name, values in terms)
         ]
 
     def find_job(self, search_str: str, **kwargs) -> Optional[Any]:

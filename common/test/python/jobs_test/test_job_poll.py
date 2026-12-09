@@ -113,3 +113,15 @@ class TestWaitForBatchedGroup:
         )
 
         assert job.reload_count == 0
+
+
+class TestMockSearchStrictness:
+    def test_search_without_filter_terms_is_rejected(self, proxy: MockFlywheelProxy):
+        proxy.add_job(MockJob())
+        with pytest.raises(ValueError):
+            proxy.find_job('previous_job_id="j1"')
+
+    def test_unknown_filter_field_is_rejected(self, proxy: MockFlywheelProxy):
+        proxy.add_job(MockJob())
+        with pytest.raises(ValueError):
+            proxy.find_jobs("state=|[running],label=|[x]")
