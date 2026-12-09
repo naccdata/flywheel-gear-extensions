@@ -7,7 +7,7 @@ import pytest
 
 from configs.ingest_configs import Pipeline, PipelineConfigs
 from form_scheduler_app.form_scheduler_queue import FormSchedulerQueue
-from form_scheduler_app_test.test_integration_form_scheduler_queue import (
+from form_scheduler_app_test.conftest import (
     MockFileForQueue,
     MockProjectAdaptorForQueue,
 )
