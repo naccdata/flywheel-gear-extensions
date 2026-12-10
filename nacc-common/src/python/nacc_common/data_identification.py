@@ -30,7 +30,8 @@ from nacc_common.form_dates import DEFAULT_DATE_FORMAT, convert_date
 # Duplicated from identifiers.model to avoid coupling nacc-common
 # to the internal identifiers package. Keep in sync with
 # common/src/python/identifiers/model.py:PTID_PATTERN
-PTID_PATTERN = r"^[!-~]{1,10}$"  # printable non-whitespace characters
+# printable non-whitespace characters, excluding the double quote
+PTID_PATTERN = r"^[!#-~]{1,10}$"
 
 
 class AbstractIdentificationVisitor(ABC):
