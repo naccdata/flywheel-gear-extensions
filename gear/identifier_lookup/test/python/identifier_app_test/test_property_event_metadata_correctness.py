@@ -32,7 +32,7 @@ from test_mocks.mock_identifiers_lambda_repository import (
 @st.composite
 def valid_csv_row(draw):
     """Generate a valid CSV row with all required fields."""
-    # Generate valid PTID matching pattern ^[!-~]{1,10}$ (printable ASCII)
+    # Generate valid PTID matching pattern ^[!#-~]{1,10}$ (printable ASCII)
     # Avoid sequences of all zeros as leading zeros are stripped
     # Use letters and numbers but ensure it's not all zeros
     ptid_base = draw(
