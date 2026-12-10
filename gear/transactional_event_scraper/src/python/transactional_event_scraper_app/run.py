@@ -11,6 +11,11 @@ from configs.ingest_configs import (
     load_form_ingest_configurations,
 )
 from event_capture.event_capture import VisitEventCapture
+from event_capture.submission_time import (
+    FirstVersionTime,
+    SubmissionTimeStrategy,
+    log_created_time,
+)
 from flywheel_adaptor.flywheel_proxy import ProjectAdaptor
 from gear_execution.gear_execution import (
     ClientWrapper,
@@ -176,12 +181,18 @@ class TransactionalEventScraperVisitor(GearExecutionEnvironment):
         # Create EventScraper
         from transactional_event_scraper_app.event_scraper import EventScraper
 
+        submission_time: SubmissionTimeStrategy = log_created_time
+        if self.__config.use_first_version_time:
+            log.info("Using first file version time for QC status logs")
+            submission_time = FirstVersionTime(self.__project.proxy)
+
         scraper = EventScraper(
             project=self.__project,
             event_capture=self.__event_capture,
             dry_run=self.__config.dry_run,
             date_filter=date_filter,
             form_configs=self.__form_configs,
+            submission_time=submission_time,
         )
 
         # Run the scraper

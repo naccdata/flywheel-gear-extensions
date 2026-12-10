@@ -32,6 +32,14 @@ class TransactionalEventScraperConfig(BaseModel):
     end_date: Optional[str] = Field(
         None, description="End date for filtering files (YYYY-MM-DD format)"
     )
+    use_first_version_time: bool = Field(
+        default=False,
+        description=(
+            "Date submit events and apply start_date/end_date using the creation "
+            "time of the first version of each QC status log, instead of the "
+            "current version"
+        ),
+    )
     apikey_path_prefix: str = Field(
         default="/prod/flywheel/gearbot",
         description="AWS parameter path prefix for API key",

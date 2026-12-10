@@ -251,6 +251,14 @@ class MockAcquisition(BaseModel):
         self.uploads.append(file_spec)
 
 
+class MockFileVersion(BaseModel):
+    """Mock of a file version as returned by
+    FlywheelProxy.get_file_versions."""
+
+    version: int
+    created: datetime
+
+
 class MockJob:
     """Mock Flywheel job whose state advances on each reload.
 
@@ -288,6 +296,7 @@ class MockFlywheelProxy(FlywheelProxy):
         """Initialize mock proxy."""
         self._containers: Dict[str, Any] = {}
         self._files: Dict[str, Any] = {}
+        self._versions: Dict[str, List["MockFileVersion"]] = {}
         self._jobs: List[MockJob] = []
 
     def add_job(self, job: MockJob) -> None:
@@ -345,6 +354,20 @@ class MockFlywheelProxy(FlywheelProxy):
         if file_id not in self._files:
             raise ApiException(status=404, reason="Not Found")
         return self._files[file_id]
+
+    def add_file_versions(
+        self, file_id: str, versions: List["MockFileVersion"]
+    ) -> None:
+        """Registers the version history returned by get_file_versions."""
+        self._versions[file_id] = versions
+
+    def get_file_versions(self, file_id: str) -> Any:
+        """Gets the registered versions of a file.
+
+        Returns:
+            the registered versions, or an empty list if none were registered
+        """
+        return self._versions.get(file_id, [])
 
     def get_acquisition(self, acquisition_id: str) -> Any:
         """Gets a registered acquisition.

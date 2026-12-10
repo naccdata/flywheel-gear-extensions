@@ -41,13 +41,16 @@ from event_capture.models import (
     QCEventData,
     UnmatchedSubmitEvents,
 )
+from event_capture.submission_time import SubmissionTimeStrategy, log_created_time
 from event_capture.visit_events import VisitEvent
 from event_capture.visit_extractor import DataIdentificationExtractor
 from flywheel_adaptor.flywheel_proxy import ProjectAdaptor
+from keys.keys import MetadataKeys
 from nacc_common.data_identification import DataIdentification
 from nacc_common.error_models import (
     FileQCModel,
 )
+from nacc_common.form_dates import parse_timestamp
 
 log = logging.getLogger(__name__)
 
@@ -69,7 +72,8 @@ class SubmitEventProcessor:
         _project: Project adaptor for accessing Flywheel project files
         _event_generator: Generator for creating VisitEvent objects
         _unmatched_events: Collection for storing submit events awaiting enrichment
-        _date_filter: Optional date range for filtering files by creation time
+        _date_filter: Optional date range for filtering files by submission time
+        _submission_time: Strategy for the submission time of a log file
     """
 
     def __init__(
@@ -78,6 +82,7 @@ class SubmitEventProcessor:
         event_generator: EventGenerator,
         unmatched_events: UnmatchedSubmitEvents,
         date_filter: Optional[DateRange] = None,
+        submission_time: SubmissionTimeStrategy = log_created_time,
     ):
         """Initialize the SubmitEventProcessor.
 
@@ -85,12 +90,15 @@ class SubmitEventProcessor:
             project: Project adaptor for accessing Flywheel project files
             event_generator: Generator for creating VisitEvent objects
             unmatched_events: Collection for storing submit events awaiting enrichment
-            date_filter: Optional date range for filtering files by creation time
+            date_filter: Optional date range for filtering files by submission time
+            submission_time: Strategy returning the submission time of a log
+                file. Defaults to the creation time of its current version.
         """
         self._project = project
         self._event_generator = event_generator
         self._unmatched_events = unmatched_events
         self._date_filter = date_filter
+        self._submission_time = submission_time
 
     def process_qc_logs(self) -> None:
         """Discover and process all QC status logs.
@@ -120,13 +128,19 @@ class SubmitEventProcessor:
         Args:
             log_file: The QC status log file to process
         """
+        submission_timestamp = self._submission_time(log_file)
+
         # Apply date filter
-        if self._date_filter and not self._date_filter.includes_file(log_file.created):
+        if self._date_filter and not self._date_filter.includes_file(
+            submission_timestamp
+        ):
             log.debug(f"Skipping {log_file.name} - outside date range")
             return
 
         # Extract event data from log
-        event_data = extract_event_from_log(log_file)
+        event_data = extract_event_from_log(
+            log_file, submission_timestamp=submission_timestamp
+        )
         if not event_data:
             log.warning(f"Failed to extract event data from {log_file.name}")
             return
@@ -178,7 +192,8 @@ class QCEventProcessor:
         _unmatched_events: Collection of submit events awaiting enrichment
         _event_capture: Event capture for storing events to S3
         _dry_run: Whether to perform a dry run without capturing events
-        _date_filter: Optional date range for filtering files by creation time
+        _date_filter: Optional date range for filtering files by submission time
+        _submission_time: Strategy for the submission time of a log file
         _error_log_template: Template for generating QC log filenames
     """
 
@@ -191,6 +206,7 @@ class QCEventProcessor:
         dry_run: bool = False,
         date_filter: Optional[DateRange] = None,
         form_configs: Optional[FormProjectConfigs] = None,
+        submission_time: SubmissionTimeStrategy = log_created_time,
     ):
         """Initialize the QCEventProcessor.
 
@@ -205,7 +221,12 @@ class QCEventProcessor:
                 module-specific date field when extracting visit metadata from
                 forms.json. Falls back to auto-detection when configs are not
                 provided or the module is unknown.
+            submission_time: Strategy returning the submission time of a log
+                file, used to apply the date filter to packets with no
+                matching submit event. Defaults to the creation time of its
+                current version.
         """
+        self._submission_time = submission_time
         self._project = project
         self._event_generator = event_generator
         self._unmatched_events = unmatched_events
@@ -294,6 +315,11 @@ class QCEventProcessor:
                 f"ptid={match_key.ptid}, date={match_key.date}, "
                 f"module={match_key.module}, status={qc_event_data.qc_status}"
             )
+
+            # The packet passed QC but has no submit event, so the pass-QC
+            # event would otherwise never be created.
+            if qc_event_data.qc_status == "PASS":
+                self._push_missing_pass_qc_event(json_file, qc_event_data)
 
     def _extract_qc_event_data(self, json_file: FileEntry) -> Optional[QCEventData]:
         """Extract QC event data from JSON file.
@@ -431,6 +457,50 @@ class QCEventProcessor:
                 f"Pushed enriched submit event: {submit_event.ptid} "
                 f"{submit_event.visit_date} {submit_event.module}"
             )
+
+    def _push_missing_pass_qc_event(
+        self, json_file: FileEntry, qc_event_data: QCEventData
+    ) -> None:
+        """Create and push a pass-QC event for a packet with no submit event.
+
+        The event is dated at the validated-timestamp of the JSON file, which
+        is when the current version passed QC. This matches the timestamp used
+        by the live pipeline.
+
+        The packet is skipped if its QC status log is outside the date filter,
+        or if the JSON file has no usable validated-timestamp.
+
+        Args:
+            json_file: the form JSON file for the packet
+            qc_event_data: the QC event data for the packet, with status PASS
+        """
+        visit_metadata = qc_event_data.visit_metadata
+
+        if self._date_filter:
+            qc_log_file = self._find_qc_status_for_visit(visit_metadata)
+            if not qc_log_file:
+                return
+
+            if not self._date_filter.includes_file(self._submission_time(qc_log_file)):
+                log.debug(
+                    f"Skipping pass-QC event for {json_file.name} - "
+                    f"QC status log outside date range"
+                )
+                return
+
+        info = json_file.reload().info or {}
+        validated = parse_timestamp(info.get(MetadataKeys.VALIDATED_TIMESTAMP))
+        if not validated:
+            log.warning(
+                f"Cannot create pass-QC event for {json_file.name}: "
+                f"no validated-timestamp (ptid={visit_metadata.ptid}, "
+                f"date={visit_metadata.date}, module={visit_metadata.module})"
+            )
+            return
+
+        self._push_qc_event(
+            qc_event_data.model_copy(update={"qc_completion_timestamp": validated})
+        )
 
     def _push_qc_event(self, qc_event_data: QCEventData) -> None:
         """Create and push QC pass event.

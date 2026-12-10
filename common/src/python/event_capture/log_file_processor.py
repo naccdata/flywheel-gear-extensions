@@ -1,6 +1,8 @@
 """Functions for extracting event data from QC status log files."""
 
 import logging
+from datetime import datetime
+from typing import Optional
 
 from flywheel.models.file_entry import FileEntry
 
@@ -11,7 +13,9 @@ from nacc_common.qc_report import extract_visit_keys
 log = logging.getLogger(__name__)
 
 
-def extract_event_from_log(log_file: FileEntry) -> SubmitEventData | None:
+def extract_event_from_log(
+    log_file: FileEntry, submission_timestamp: Optional[datetime] = None
+) -> SubmitEventData | None:
     """Extract event data from a QC status log file.
 
     Tries two methods to extract visit metadata:
@@ -20,6 +24,8 @@ def extract_event_from_log(log_file: FileEntry) -> SubmitEventData | None:
 
     Args:
         log_file: The QC status log file to process
+        submission_timestamp: the submission time to use. Defaults to the
+            creation time of the current version of the file.
 
     Returns:
         SubmitEventData object if extraction successful, None otherwise
@@ -41,13 +47,10 @@ def extract_event_from_log(log_file: FileEntry) -> SubmitEventData | None:
         log.warning(f"Could not extract visit metadata from {log_file.name}")
         return None
 
-    # Extract submission timestamp from file creation time
-    submission_timestamp = log_file.created
-
-    # Create and return SubmitEventData object
+    # Default submission timestamp is the file creation time
     return SubmitEventData(
         visit_metadata=visit_metadata,
-        submission_timestamp=submission_timestamp,
+        submission_timestamp=submission_timestamp or log_file.created,
     )
 
 
