@@ -18,7 +18,7 @@ from gear_execution.gear_trigger import (
     trigger_gear,
 )
 from inputs.csv_reader import read_csv
-from jobs.job_poll import JobPoll
+from jobs.job_poll import IN_FLIGHT_STATES, JobPoll
 from keys.keys import SysErrorCodes
 from nacc_common.field_names import FieldNames
 from outputs.error_writer import ListErrorWriter
@@ -113,13 +113,13 @@ def trigger_scheduler_gear(
         project: Flywheel project container
         scheduler_gear: form-scheduler gear info
     """
-    # check if the scheduler gear is pending/running
+    # check if the scheduler gear is in flight (pending/scheduled/running)
     log.info(f"Checking status of {scheduler_gear.gear_name}")
 
     search_str = JobPoll.generate_search_string(
         project_ids_list=[project.id],
         gears_list=[scheduler_gear.gear_name],
-        states_list=["running", "pending"],
+        states_list=IN_FLIGHT_STATES,
     )
 
     if proxy.find_job(search_str):

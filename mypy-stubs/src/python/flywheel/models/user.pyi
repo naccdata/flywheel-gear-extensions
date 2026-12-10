@@ -53,3 +53,6 @@ class User:
     @property
     def firstlogin(self) -> Optional[str]:
         ...
+    @property
+    def lastlogin(self) -> Optional[str]:
+        ...

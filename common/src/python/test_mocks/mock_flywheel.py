@@ -6,8 +6,10 @@ complexity.
 """
 
 import copy
+import re
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Union
+from types import SimpleNamespace
+from typing import Any, Dict, List, Optional, Sequence, Union
 
 from flywheel.file_spec import FileSpec
 from flywheel.models.file_entry import FileEntry
@@ -257,6 +259,36 @@ class MockFileVersion(BaseModel):
     created: datetime
 
 
+class MockJob:
+    """Mock Flywheel job whose state advances on each reload.
+
+    The job starts in the first state of the sequence. Each call to
+    reload() moves to the next state, staying in the last one.
+    """
+
+    def __init__(
+        self,
+        job_id: str = "job-1",
+        states: Sequence[str] = ("complete",),
+        gear_name: str = "test-gear",
+        project_id: str = "project-1",
+    ) -> None:
+        self.id = job_id
+        self.retried = None
+        self.gear_info = SimpleNamespace(name=gear_name)
+        self.parents = SimpleNamespace(project=project_id)
+        self.reload_count = 0
+        self._states = list(states)
+
+    @property
+    def state(self) -> str:
+        return self._states[min(self.reload_count, len(self._states) - 1)]
+
+    def reload(self) -> "MockJob":
+        self.reload_count += 1
+        return self
+
+
 class MockFlywheelProxy(FlywheelProxy):
     """Mock FlywheelProxy for testing."""
 
@@ -265,6 +297,49 @@ class MockFlywheelProxy(FlywheelProxy):
         self._containers: Dict[str, Any] = {}
         self._files: Dict[str, Any] = {}
         self._versions: Dict[str, List["MockFileVersion"]] = {}
+        self._jobs: List[MockJob] = []
+
+    def add_job(self, job: MockJob) -> None:
+        """Registers a job so that find_job(s) and get_job_by_id find it."""
+        self._jobs.append(job)
+
+    def get_job_by_id(self, job_id: str) -> Optional[Any]:
+        """Gets a registered job by ID, or None."""
+        return next((job for job in self._jobs if job.id == job_id), None)
+
+    def find_jobs(self, search_str: str) -> List[Any]:
+        """Finds registered jobs matching the `field=|[a,b]` terms of the
+        search string, as the server would for the job filters built by
+        JobPoll.generate_search_string.
+
+        Only the current state of each job is matched.
+
+        Raises:
+            ValueError: if the search has no terms or uses an unknown field
+        """
+        fields = {
+            "state": lambda job: job.state,
+            "gear_info.name": lambda job: job.gear_info.name,
+            "parents.project": lambda job: job.parents.project,
+        }
+        terms = re.findall(r"([\w.]+)=\|\[([^\]]*)\]", search_str)
+        if not terms:
+            raise ValueError(f"No recognized filter terms in search: {search_str!r}")
+        unknown = [name for name, _ in terms if name not in fields]
+        if unknown:
+            raise ValueError(
+                f"Unsupported job filter field(s) {unknown} in search: {search_str!r}"
+            )
+        return [
+            job
+            for job in self._jobs
+            if all(fields[name](job) in values.split(",") for name, values in terms)
+        ]
+
+    def find_job(self, search_str: str, **kwargs) -> Optional[Any]:
+        """Finds the first registered job matching the search string."""
+        jobs = self.find_jobs(search_str)
+        return jobs[0] if jobs else None
 
     def add_file(self, file: Any) -> None:
         """Registers a file so that get_file can find it by file ID."""
