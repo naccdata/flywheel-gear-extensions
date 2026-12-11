@@ -1,7 +1,7 @@
 from typing import Literal, Optional
 
-from flywheel.rest import ApiException
 from fw_client.client import FWClient
+from fw_client.errors import HTTPError
 from pydantic import BaseModel, Field, ValidationError
 
 from flywheel_adaptor.flywheel_proxy import ProjectAdaptor
@@ -192,7 +192,7 @@ class HierarchyCreationClient:
                 url=f"/api/projects/{project.id}/upsert-hierarchy",
                 json=request.model_dump(exclude_none=True),
             )
-        except ApiException as error:
+        except HTTPError as error:
             raise HierarchyCreationError(
                 "Failure creating hierarchy: "
                 f"{project.label}/{subject_label}/{session_label}/"
