@@ -10,15 +10,16 @@ from nacc_common.error_models import DataIdentification, QCStatus
 
 @st.composite
 def ptid_strategy(draw) -> str:
-    """Generate valid PTID strings matching pattern ^[!-~]{1,10}$.
+    """Generate valid PTID strings matching pattern ^[!#-~]{1,10}$.
 
-    PTIDs must match printable non-whitespace ASCII characters, 1-10 chars.
-    Pattern: ^[!-~]{1,10}$ (ASCII 33-126, excluding space)
+    PTIDs must match printable non-whitespace ASCII characters except the
+    double quote, 1-10 chars.
+    Pattern: ^[!#-~]{1,10}$ (ASCII 33-126, excluding space and double quote)
     Also ensure they don't become empty after clean_ptid (strip leading zeros).
     """
     alphabet = "".join(
-        chr(i) for i in range(33, 127)
-    )  # ASCII 33-126 (printable, no space)
+        chr(i) for i in range(33, 127) if chr(i) != '"'
+    )  # ASCII 33-126 (printable, no space), no double quote
 
     # Generate a PTID that won't become empty after cleaning
     ptid = draw(st.text(alphabet=alphabet, min_size=1, max_size=10))

@@ -7,7 +7,10 @@ from pydantic import BaseModel, Field, RootModel, field_validator
 
 GUID_PATTERN = r"^[a-zA-Z0-9_]+$"
 NACCID_PATTERN = r"^(NACC|TEST)\d{6}$"
-PTID_PATTERN = r"^[!-~]{1,10}$"  # printable non-whitespace characters
+# printable non-whitespace characters, excluding the double quote because
+# Flywheel does not handle it consistently in file names (PTIDs are used in
+# QC log and upload file names)
+PTID_PATTERN = r"^[!#-~]{1,10}$"
 
 IdentifiersMode = Literal["dev", "prod"]
 
