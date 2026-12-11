@@ -3,7 +3,7 @@ boto3-stubs[boto3]
 botocore
 flywheel-sdk==23.0.0
 fw-client>=0.7.0
-fw-gear==0.3.7
+fw-gear>=0.3.8
 fw-utils>=3
 types-jinja2>=2.11.9
 moto[s3,ssm,ses]==5.1.14
