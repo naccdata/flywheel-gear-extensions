@@ -2,6 +2,11 @@
 
 All notable changes to this gear are documented in this file.
 
+## 2.2.7
+* Rejects PTIDs containing a double quote (#570)
+* Builds Flywheel site URLs for notification emails from the client host with a shared helper (#566)
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## 2.2.6
 * Resolves the transfer submitter from the original CSV rather than the provisioning file
 

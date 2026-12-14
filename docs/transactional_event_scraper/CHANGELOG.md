@@ -2,7 +2,8 @@
 
 All notable changes to this gear are documented in this file.
 
-## Unreleased
+## 1.3.0
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
 * Adds the `use_first_version_time` config option (default `false`). When set, submit events are dated at the creation time of the first version of each QC status log, instead of the current version, which is the time of the latest upload or QC run. If the version history cannot be read, the current version time is used and a warning is logged. The `start_date`/`end_date` filter uses the same time, so a window selects packets by when they were first uploaded (#545)
 * Creates a pass-QC event for packets whose QC status is PASS but that have no matching submit event, dated at the `validated-timestamp` of the form JSON file. A warning is logged when the timestamp is missing, and packets outside the date filter are skipped (#545)
 ## 1.2.4

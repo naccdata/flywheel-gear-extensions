@@ -2,6 +2,10 @@
 
 All notable changes to this gear are documented in this file.
 
+## 2.4.8
+* Rejects PTIDs containing a double quote (#570)
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## 2.4.7
 * Fails the job when a center's identifiers cannot be loaded (for example, an identifier response that does not match the model) instead of logging an error for every row and ending as complete (#544)
 * Remembers a failed identifier fetch for each ADCID so later rows do not call the identifiers lambda again (#544)

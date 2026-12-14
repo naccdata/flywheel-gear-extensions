@@ -2,6 +2,12 @@
 
 All notable changes to this gear are documented in this file.
 
+## 1.2.2
+* Treats job state `scheduled` as in flight when monitoring jobs (#569)
+* Builds Flywheel site URLs for notification emails from the client host with a shared helper (#566)
+* Rebuilt for PTID pattern update: PTIDs containing a double quote are rejected (#570)
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## 1.2.0 - 1.2.1
 * Loads soft-copy gear configs from an input config file
 

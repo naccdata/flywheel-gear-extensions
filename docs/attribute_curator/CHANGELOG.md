@@ -2,6 +2,9 @@
 
 All notable changes to this gear are documented in this file.
 
+## 1.5.1
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## 1.5.0
 
 * Updates `nacc-attribute-deriver` to `2.6.0` - adds BDS derived demographics (`NACCSEX`, `NACCLANG`, `NACCLANGX`, `NACCHISP`, `NACCNIHR`, written only for subjects with no UDS visits), DS module informative missingness, and `NACCDS`

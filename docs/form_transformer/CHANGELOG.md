@@ -2,6 +2,10 @@
 
 All notable changes to this gear are documented in this file.
 
+## 2.2.1
+* Catches `fw_client` HTTP errors in hierarchy creation (#573)
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## 2.2.0
 * Adds `covid-ivp` pre-processing check (covid module accepts more than one initial visit packet)
     * A follow-up packet requires at least one existing initial visit packet

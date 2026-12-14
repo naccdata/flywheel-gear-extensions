@@ -2,6 +2,11 @@
 
 All notable changes to this gear are documented in this file.
 
+## 4.6.1
+* When one `auth_email` matches several claimed COmanage persons, registers the person whose Flywheel user has the most recent login, and falls back to the first claimed person if none has logged in. Each such case logs a warning and reports a `DUPLICATE_USER_RECORDS` error event listing the registry IDs and the chosen one (#556, #567)
+* Builds Flywheel site URLs from the client host with a shared helper (#566)
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## 4.6.0
 
 * Adds `send_error_emails` config option to control error email notifications

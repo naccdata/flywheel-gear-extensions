@@ -2,6 +2,9 @@
 
 All notable changes to this gear are documented in this file.
 
+## 2.7.4
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## 2.7.3
 
 * Fixes project mapping to update each center's stored ingest project metadata instead of replacing it, so `redcap-projects` set by other gears are kept while `project-id` and `pipeline-adcid` are still updated

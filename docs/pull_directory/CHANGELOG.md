@@ -2,6 +2,10 @@
 
 All notable changes to this gear are documented in this file.
 
+## 4.1.6
+* Builds Flywheel site URLs from the client host with a shared helper (#566)
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## 4.1.5
 
 * Grants CLARiTI enrollment dashboard access to CLARiTI Additional Contacts (`loc_clariti_role___addlcont`)

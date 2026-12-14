@@ -2,6 +2,9 @@
 
 All notable changes to this gear are documented in this file.
 
+## 1.5.2
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## 1.5.1
 * Report each requested PTID that matches no QC status log file as a `no-qc-logs` error in the QC result of the input file, and log a per-ADCID warning with the count. The errors do not change the PASS/FAIL state.
 * Fix `modules` parameter name in documentation
