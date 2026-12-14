@@ -12,7 +12,7 @@ cat > ${USERHOME}/.bashrc << 'EOF'
 export PATH="${HOME}/bin:${PATH}"
 
 # Flywheel CLI alias
-alias fw='fw-beta'
+alias fw='flyw'
 EOF
 
 # Configure zsh shell (for interactive terminal.sh sessions)
@@ -21,7 +21,7 @@ cat > ${USERHOME}/.zshrc << 'EOF'
 export PATH="${HOME}/bin:${PATH}"
 
 # Flywheel CLI alias
-alias fw='fw-beta'
+alias fw='flyw'
 
 # Enable colors
 autoload -U colors && colors
