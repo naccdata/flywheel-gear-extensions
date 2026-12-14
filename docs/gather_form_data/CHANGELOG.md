@@ -2,6 +2,10 @@
 
 All notable changes to this gear are documented in this file.
 
+## 0.3.2
+* Rebuilt for PTID pattern update: PTIDs containing a double quote are rejected (#570)
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## 0.3.1
 
 * Treat unresolved NACCIDs as warnings instead of errors — the gear now always writes output files for resolved participants rather than suppressing all output when any identifier is unrecognized

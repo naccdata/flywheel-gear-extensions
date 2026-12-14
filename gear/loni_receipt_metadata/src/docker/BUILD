@@ -6,5 +6,5 @@ docker_image(
         ":manifest",
         "gear/loni_receipt_metadata/src/python/loni_receipt_metadata_app:bin",
     ],
-    image_tags=["0.0.1", "latest"],
+    image_tags=["0.0.2", "latest"],
 )

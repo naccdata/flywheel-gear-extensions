@@ -7,5 +7,5 @@ docker_image(
         ":manifest",
         "gear/phi_image_removal/src/python/phi_image_removal_app:bin",
     ],
-    image_tags=["0.0.1", "latest"],
+    image_tags=["0.0.2", "latest"],
 )

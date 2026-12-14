@@ -2,6 +2,9 @@
 
 All notable changes to this gear are documented in this file.
 
+## 2.1.3
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## 2.1.2
 
 * Rebuilds with current dependencies (`flywheel-sdk` 22.x), replacing the `flywheel-sdk` 21.6.1

@@ -2,6 +2,10 @@
 
 All notable changes to this gear are documented in this file.
 
+## 0.3.1
+* Treats job state `scheduled` as in flight when waiting on downstream gears (#569)
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## 0.3.0
 
 * Adds optional configuration file `redcap_email_configs` to notify a REDCap email list on pipeline completion

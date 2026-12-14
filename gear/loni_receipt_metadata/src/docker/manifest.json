@@ -2,7 +2,7 @@
   "name": "loni-receipt-metadata",
   "label": "LONI Receipt Metadata",
   "description": "Records LONI UIDs, upload dates and status from a loni-upload receipt as acquisition custom info, and attaches a receipt copy to each acquisition",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "author": "NACC",
   "maintainer": "NACC <nacchelp@uw.edu>",
   "cite": "",
@@ -15,7 +15,7 @@
   "custom": {
     "gear-builder": {
       "category": "utility",
-      "image": "naccdata/loni-receipt-metadata:0.0.1"
+      "image": "naccdata/loni-receipt-metadata:0.0.2"
     },
     "flywheel": {
       "suite": "NACC Data Gears",

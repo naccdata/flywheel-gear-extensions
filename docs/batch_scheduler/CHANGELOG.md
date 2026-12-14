@@ -2,6 +2,10 @@
 
 All notable changes to this gear are documented in this file.
 
+## 1.4.1
+* Treats job state `scheduled` as in flight when waiting on jobs (#569)
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## 1.4.0
 * Adds support for study-suffixed source projects: in each center, schedules the project labeled `<source>` and any projects labeled `<source>-<study>`
   * Studies listed in `exclude_studies` are skipped (`dlb` or `-dlb`)

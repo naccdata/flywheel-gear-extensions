@@ -1,6 +1,10 @@
 # Pipeline Event Logger Changelog
 
-## Unreleased (0.2.1)
+## 0.2.2
+* Treats job state `scheduled` as in flight when waiting on older jobs of the same gear (#569)
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
+## 0.2.1
 
 * Handles Flywheel project reload 404s gracefully so a transient project fetch failure no longer aborts the gear (#502)
 * Parses `validated-timestamp` in both ISO 8601 and `YYYY-MM-DD HH:MM:SS` formats

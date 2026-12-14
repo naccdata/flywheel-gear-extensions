@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.0.5
+* Rebuilt for PTID pattern update: PTIDs containing a double quote are rejected (#570)
+* Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
+
 ## v0.0.4
 
 - Adds a **required** `source_id` config field, placed in output filenames after the study id: `{study_id}-{source_id}-{module}[-{formver}]-{YYYY-MM-DD}[-{run_id}].csv` (e.g. `adrc-ingest-UDS-v4-2026-07-24-20260724T210431.csv`). **Breaking:** every output filename changes shape, and a job with an empty or omitted `source_id` fails at startup instead of falling back to the previous names
