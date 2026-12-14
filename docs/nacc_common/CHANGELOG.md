@@ -2,11 +2,18 @@
 
 Documentation of release versions of the `nacc-common` package.
 
-## Unreleased
+## v3.2.0
 
 ### Features
 
 * Add `parse_timestamp` to `form_dates` to parse timestamps in both ISO 8601 and `YYYY-MM-DD HH:MM:SS` formats to timezone-aware UTC
+* Add `GearTags.tag_changes` to determine the tags to add and remove for a gear status
+
+### Changes
+
+* Support Python 3.10 through 3.13
+* Require `flywheel-sdk>=20.0.0,<23.1`
+* `PTID_PATTERN` no longer accepts the double quote character
 
 ## v3.1.3
 
