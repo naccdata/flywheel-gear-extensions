@@ -17,13 +17,13 @@ echo "Setting up config for $GEAR at $config_dir"
 #######################
 
 # Set up config using defaults from manifest
-fw-beta gear config --new $config_dir
+flyw gear config --new $config_dir
 
 # Set API key
-fw-beta gear config -i api_key=$FW_API_KEY $config_dir
+flyw gear config -i api_key=$FW_API_KEY $config_dir
 
 # Set destination for output
-fw-beta gear config -d $FW_PATH $config_dir
+flyw gear config -d $FW_PATH $config_dir
 
 # Set the apikey_path_prefix to specified fw context (sandbox or prod)
-fw-beta gear config -c apikey_path_prefix="/${FW_CONTEXT}/flywheel/gearbot" $config_dir
+flyw gear config -c apikey_path_prefix="/${FW_CONTEXT}/flywheel/gearbot" $config_dir

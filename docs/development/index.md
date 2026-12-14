@@ -40,7 +40,7 @@ Then open the repository in VS Code and start the container.
 
 Because the build tool comes with its own Python interpreter, you may be able to work without the devcontainer.
 But, if you don't use the devcontainer you will at least need to install the FW cli and be sure it is on your path.
-Information on installing the `fw-beta` CLI can be found [here](https://flywheel-io.gitlab.io/tools/app/cli/fw-beta/).
+Information on installing the `flyw` CLI can be found [here](https://flywheel-io.gitlab.io/tools/app/cli/23.2/flyw/).
 
 ### Setting up build tool
 
@@ -61,7 +61,7 @@ If pants hasn't been run before the command will bootstrap the pants environment
 At this point, you should be able to run the commands
 
 - `pants version`, and
-- `fw-beta --version`
+- `flyw --version`
 
 without error.
 
@@ -148,8 +148,8 @@ See the [Gear Details](gear-details.md) for more information about how the scrip
 ## Working with a gear
 
 Most actions on gears use the Flywheel CLI.
-The repo is setup to use the [`fw-beta` CLI tool](https://flywheel-io.gitlab.io/tools/app/cli/fw-beta/).
-(If you are working within the VSCode devcontainer, `fw` is an alias for `fw-beta`.)
+The repo is setup to use the [`flyw` CLI tool](https://flywheel-io.gitlab.io/tools/app/cli/23.2/flyw/).
+(If you are working within the VSCode devcontainer, `fw` is an alias for `flyw`.)
 
 
 ### Validating the manifest
@@ -157,7 +157,7 @@ The repo is setup to use the [`fw-beta` CLI tool](https://flywheel-io.gitlab.io/
 Validate the manifest with the command
 
 ```bash
-fw-beta gear --validate gear/<project-dir>/src/docker/manifest.json
+flyw gear --validate gear/<project-dir>/src/docker/manifest.json
 ```
 
 ### Building a gear
@@ -211,19 +211,23 @@ The steps for publishing a project as a gear are
    pants package src/docker::
    ```
 
-   > Using `fw-beta gear build` will build the image incorrectly because `fw-beta` is unaware of the need to pull the pex file from `gear/<project-dir>/src/python`.
+   > Using `flyw gear build` will build the image incorrectly because `flyw` is unaware of the need to pull the pex file from `gear/<project-dir>/src/python`.
 
-4. Login to the FW instance using `fw-beta login` and your API key.
+4. Login to the FW instance using `flyw login` and your API key.
 
-5. [Upload the gear (the image and manifest) to Flywheel](https://flywheel-io.gitlab.io/tools/app/cli/fw-beta/gear/upload/)
+5. [Upload the gear (the image and manifest) to Flywheel](https://flywheel-io.gitlab.io/tools/app/cli/23.2/flyw/gear/upload/)
 
    ```bash
-   fw-beta gear upload src/docker
+   flyw gear upload src/docker
    ```
 
    > Do not use the `pants publish` command. This command is meant to push an image to an image repository such as dockerhub, and cannot be used to upload a gear to Flywheel.
 
    If you get a message that `Gear already exists`, start over at the first step.
+
+To package and upload several released gears, run `bin/upload-gears.sh` inside the devcontainer after `flyw login`.
+It checks that the manifest version, image tag and `BUILD` `image_tags` agree, that the release tag `gear/<gear>/v<version>` exists, and that nothing in the image has changed since that tag, before it packages and uploads anything.
+See `bin/README.md`.
 
 ### Running a gear locally
 
@@ -246,19 +250,19 @@ The following steps are generalized in `bin/set-up-gear-for-local-run.sh` to aut
 2. Use defaults from the manifest
 
    ```bash
-   fw-beta gear config --new src/docker
+   flyw gear config --new src/docker
    ```
 
 3. set api key
 
    ```bash
-   fw-beta gear config -i api_key=$FW_API_KEY src/docker
+   flyw gear config -i api_key=$FW_API_KEY src/docker
    ```
 
 4. Set destination for output
 
    ```bash
-   fw-beta gear config -d <FW path> src/docker
+   flyw gear config -d <FW path> src/docker
    ```
 
 The destination should be the path for a Flywheel container.
@@ -269,7 +273,7 @@ For instance, if the gear has no output, could use the admin project: `nacc/proj
 <i>To see what values need to be set</i>, use the command
 
 ```bash
-fw-beta gear config --show <project-dir>/src/docker
+flyw gear config --show <project-dir>/src/docker
 ```
 
 >Defaults should already be set in `config.json` for any config or input keys that have them in the manifest.
@@ -278,7 +282,7 @@ You may need to set these for your local run, which may be easier to do by editi
 <i>For any config values that need a value</i> use the command
    
 ```bash
-fw-beta gear config -c <key-value-assignment> <project-dir>/src/docker
+flyw gear config -c <key-value-assignment> <project-dir>/src/docker
 ```
 
 where `<key-value-assignment>` should be of the form `key=value` using a key from the manifest.
@@ -286,7 +290,7 @@ where `<key-value-assignment>` should be of the form `key=value` using a key fro
 <i>To set input values</i>, the command is similar except use the `-i` option instead of `-c`.
 
 ```bash
-fw-beta gear config -i <key-value-assignment> <project-dir>/src/docker
+flyw gear config -i <key-value-assignment> <project-dir>/src/docker
 ```
 
 where `<key-value-assignment>` should be of the form `key=value` using a key from the manifest.
@@ -295,22 +299,22 @@ where `<key-value-assignment>` should be of the form `key=value` using a key fro
 
 > Similarly, If you want to use a file that already exists in Flywheel (which you will probably want to if your gear pulls metadata from Flywheel such as the project context or file.info) it is easiest to set the input value using a dummy file and replace the file metadata manually. At minimum this means ensuring `file_id` is set, which you can look up with the Flywheel SDK.
 
-Consult `fw-beta gear config --help` for details on the command.
+Consult `flyw gear config --help` for details on the command.
 
 #### Environment Variables
 
 Flywheel CLI version >= 0.19.0 is required to pass environment variables through to Docker.
 
-Environment variables can be passed to the docker run command using pass-through arguments ([docs](https://flywheel-io.gitlab.io/tools/app/cli/fw-beta/gear/run/#pass-through-arguments)):
+Environment variables can be passed to the docker run command using pass-through arguments ([docs](https://flywheel-io.gitlab.io/tools/app/cli/23.2/flyw/gear/run/#pass-through-arguments)):
 
 ```bash
-fw-beta gear run tmp/gear/<gear-structure> -- -e xx=yy
+flyw gear run tmp/gear/<gear-structure> -- -e xx=yy
 ```
 
 Or, if using a .env file:
 
 ```bash
-fw-beta gear run tmp/gear/<gear-structure> -- --env-file .env
+flyw gear run tmp/gear/<gear-structure> -- --env-file .env
 ```
 
 >Note the templating script creates a project `.env` file automatically, so you may want to specify a different development file i.e. `.env.local` to store secrets. 
@@ -320,27 +324,27 @@ fw-beta gear run tmp/gear/<gear-structure> -- --env-file .env
 Once the values in the `config.json` are as needed, and any environment variables set, you need to "prepare" the gear which creates the work environment
 
 ```bash
-fw-beta gear run -p <project-dir>/src/docker
+flyw gear run -p <project-dir>/src/docker
 ```
 
 this will build a file structure in `tmp/gear` using the image name.
 You need to use this directory in the run command.
 
-Then [run the gear](https://flywheel-io.gitlab.io/tools/app/cli/fw-beta/gear/run/)  with the command
+Then [run the gear](https://flywheel-io.gitlab.io/tools/app/cli/23.2/flyw/gear/run/)  with the command
 
 ```bash
-fw-beta gear run tmp/gear/<gear-structure>
+flyw gear run tmp/gear/<gear-structure>
 ```
 
 where `<gear-structure>` is the directory indicated by the "prepare" command.
 
-As of `fw-beta` version 0.18.0 you can also pass docker arguments directly by using `--` followed by the args. See [Flywheel's usage docs](https://flywheel-io.gitlab.io/tools/app/cli/fw-beta/gear/run/#usage) for more information.
+As of `flyw` version 0.18.0 you can also pass docker arguments directly by using `--` followed by the args. See [Flywheel's usage docs](https://flywheel-io.gitlab.io/tools/app/cli/23.2/flyw/gear/run/#usage) for more information.
 
-If you are running on macOS with Apple Silicon, you will also need to specify the correct platform for docker run. This can be done by either explicitly passing it through the `fw-beta` command or setting the default docker platform flag:
+If you are running on macOS with Apple Silicon, you will also need to specify the correct platform for docker run. This can be done by either explicitly passing it through the `flyw` command or setting the default docker platform flag:
 
 ```bash
-# needs fw-beta 0.18.0+
-fw-beta gear run <project-dir>/src/docker -- --platform=linux/amd64
+# needs flyw 0.18.0+
+flyw gear run <project-dir>/src/docker -- --platform=linux/amd64
 
 # OR set the environment variable flag
 export DOCKER_DEFAULT_PLATFORM=linux/amd64

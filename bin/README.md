@@ -97,6 +97,28 @@ Bypass a single commit with `git commit --no-verify` (or
 `PRE_COMMIT_SKIP=1 git commit`). The hook requires the devcontainer, since it
 runs Pants inside it.
 
+### `upload-gears.sh`
+Package gear images with Pants and upload them to Flywheel with `flyw gear upload`.
+Run it inside the dev container (`./bin/terminal.sh`), after `flyw login` to the site you are deploying to.
+```bash
+# check only: lists each gear as ready, skipped or failed
+bin/upload-gears.sh --dry-run
+# upload every released gear, in alphabetical order
+bin/upload-gears.sh
+# upload the named gears, in the order given
+bin/upload-gears.sh push_template attribute_curator
+```
+Options: `--dry-run` (checks only), `--yes` (no confirmation), `--keep-going` (continue after a failed gear).
+Before anything is packaged, for every gear in the run, it checks that:
+- tracked files have no uncommitted changes,
+- the manifest `version`, the manifest `custom.gear-builder.image` tag and the `BUILD` `image_tags` (other than `latest`) are the same,
+- the tag `gear/<name>/v<version>` exists (a gear without one is skipped as not released), and
+- nothing that goes into the image (`gear/<name>`, `common`, `nacc-common`, `ssm_parameter_store`, `requirements.txt`, `python-default.lock`, `pants.toml`) has changed since that tag.
+
+If any check fails, nothing is uploaded.
+The script cannot tell which Flywheel site you are logged in to, so it asks for confirmation before the first upload.
+Per-gear logs are written to `scratch/upload-gears-<timestamp>/`.
+`flyw` must be a version that supports the site: Flywheel 23.0 needs `flyw` 23.0, and 23.1 needs 23.1 (see the version skew table in the [flyw docs](https://flywheel-io.gitlab.io/tools/app/cli/23.2/flyw/)).
 ## Typical Workflow
 
 1. Build the container (first time or after config changes):
