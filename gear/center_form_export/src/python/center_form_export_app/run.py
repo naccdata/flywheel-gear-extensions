@@ -297,6 +297,7 @@ class CenterFormExportVisitor(GearExecutionEnvironment):
         study_id: str,
         source_id: str,
         formver_split: bool = False,
+        prefix_columns: Optional[list[str]] = None,
         batch_size: int = 100,
         reload_workers: int = 10,
         run_id: str = "",
@@ -309,6 +310,7 @@ class CenterFormExportVisitor(GearExecutionEnvironment):
         self.__study_id = study_id
         self.__source_id = source_id
         self.__formver_split = formver_split
+        self.__prefix_columns = prefix_columns or []
         self.__batch_size = batch_size
         self.__reload_workers = reload_workers
         self.__run_id = run_id
@@ -343,6 +345,11 @@ class CenterFormExportVisitor(GearExecutionEnvironment):
         info_paths = ["forms.json", "derived"] if include_derived else ["forms.json"]
         study_id = options.get("study_id", "adrc").strip()
         formver_split = options.get("formver_split", False)
+        prefix_columns = [
+            column.strip()
+            for column in options.get("prefix_columns", "").split(",")
+            if column.strip()
+        ]
         batch_size = int(options.get("batch_size", 100))
         reload_workers = int(options.get("reload_workers", 10))
         run_id = options.get("run_id", "").strip()
@@ -399,6 +406,7 @@ class CenterFormExportVisitor(GearExecutionEnvironment):
             study_id=study_id,
             source_id=source_id,
             formver_split=formver_split,
+            prefix_columns=prefix_columns,
             batch_size=batch_size,
             reload_workers=reload_workers,
             run_id=run_id,
@@ -458,6 +466,7 @@ class CenterFormExportVisitor(GearExecutionEnvironment):
                 module_name=module_name,
                 info_paths=self.__info_paths,
                 split_by_formver=self.__formver_split,
+                prefix_columns=self.__prefix_columns,
             )
             for module_name in self.__modules
         ]

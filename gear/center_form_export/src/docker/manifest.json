@@ -56,6 +56,11 @@
       "type": "boolean",
       "default": false
     },
+    "prefix_columns": {
+      "description": "Comma-separated list of column names to place first in each output CSV, in the order given. Remaining columns are in alphabetical order. Names not present in the data are ignored.",
+      "type": "string",
+      "default": "adcid,ptid,naccid"
+    },
     "apikey_path_prefix": {
       "description": "The instance specific AWS parameter path prefix for apikey",
       "type": "string",
