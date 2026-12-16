@@ -252,6 +252,86 @@ class TestModuleDataGathererFormverSplit:
         assert gatherer.content_by_formver == {}
 
 
+class TestModuleDataGathererPrefixColumns:
+    """prefix_columns puts the listed columns first in each output CSV, in both
+    the single-file and formver-split modes."""
+
+    def _build(self, rows: list[dict], split_by_formver: bool):
+        gatherer = ModuleDataGatherer(
+            proxy=MagicMock(),
+            module_name="UDS",
+            info_paths=["forms.json"],
+            split_by_formver=split_by_formver,
+            prefix_columns=["adcid", "ptid", "naccid"],
+        )
+        for row in rows:
+            gatherer.gather_file_info(_make_file_mock(row))
+        return gatherer
+
+    def test_single_file_header_starts_with_prefix(self):
+        gatherer = self._build(
+            [
+                {
+                    "visitdate": "2024-01-01",
+                    "naccid": "NACC0001",
+                    "ptid": "P1",
+                    "adcid": 1,
+                    "age": 70,
+                }
+            ],
+            split_by_formver=False,
+        )
+        header = gatherer.content.splitlines()[0]
+        assert header == "adcid,ptid,naccid,age,visitdate"
+
+    def test_each_formver_bucket_header_starts_with_prefix(self):
+        gatherer = self._build(
+            [
+                {"naccid": "NACC0001", "ptid": "P1", "adcid": 1, "formver": "3.0"},
+                {"naccid": "NACC0002", "ptid": "P2", "adcid": 1, "formver": "4.0"},
+            ],
+            split_by_formver=True,
+        )
+        buckets = gatherer.content_by_formver
+        assert set(buckets.keys()) == {"v3", "v4"}
+        for content in buckets.values():
+            assert content.splitlines()[0] == "adcid,ptid,naccid,formver"
+
+    def test_without_prefix_columns_header_is_alphabetical(self):
+        gatherer = ModuleDataGatherer(
+            proxy=MagicMock(), module_name="UDS", info_paths=["forms.json"]
+        )
+        gatherer.gather_file_info(
+            _make_file_mock({"ptid": "P1", "naccid": "NACC0001", "adcid": 1})
+        )
+        assert gatherer.content.splitlines()[0] == "adcid,naccid,ptid"
+
+    def test_logs_prefix_columns_missing_from_output(
+        self, caplog: pytest.LogCaptureFixture
+    ):
+        gatherer = self._build(
+            [{"naccid": "NACC0001", "formver": "4.0"}], split_by_formver=True
+        )
+        with caplog.at_level(logging.WARNING):
+            _ = gatherer.content_by_formver
+
+        assert "prefix columns not found in UDS output (v4): adcid,ptid" in (
+            caplog.text
+        )
+
+    def test_no_missing_column_warning_when_all_present(
+        self, caplog: pytest.LogCaptureFixture
+    ):
+        gatherer = self._build(
+            [{"naccid": "NACC0001", "ptid": "P1", "adcid": 1}],
+            split_by_formver=False,
+        )
+        with caplog.at_level(logging.WARNING):
+            _ = gatherer.content
+
+        assert "prefix columns not found" not in caplog.text
+
+
 class TestModuleDataGathererProjectQuery:
     """gather_project_data batches subject ids into OR-list-filtered queries,
     instead of one query per subject or one unscoped query for the whole

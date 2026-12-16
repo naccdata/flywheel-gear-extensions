@@ -1,4 +1,11 @@
-from outputs.outputs import StringCSVWriter, prefix_columns_first, sorted_columns
+import pytest
+
+from outputs.outputs import (
+    StringCSVWriter,
+    parse_column_list,
+    prefix_columns_first,
+    sorted_columns,
+)
 
 
 class TestStringCSVWriter:
@@ -38,3 +45,39 @@ class TestColumnOrder:
     def test_duplicate_prefix_keys_appear_once(self):
         order = prefix_columns_first(["ptid", "ptid"])
         assert order({"a", "ptid"}) == ["ptid", "a"]
+
+    def test_missing_prefix_keys_passed_to_handler(self):
+        reported: list[list[str]] = []
+        order = prefix_columns_first(
+            ["adcid", "naccd", "ptid", "naccd"], on_missing=reported.append
+        )
+        assert order({"ptid", "age"}) == ["ptid", "age"]
+        assert reported == [["adcid", "naccd"]]
+
+    def test_handler_not_called_when_all_keys_present(self):
+        reported: list[list[str]] = []
+        order = prefix_columns_first(["ptid"], on_missing=reported.append)
+        order({"ptid", "age"})
+        assert reported == []
+
+    def test_handler_not_called_when_no_columns(self):
+        reported: list[list[str]] = []
+        order = prefix_columns_first(["ptid"], on_missing=reported.append)
+        assert order(set()) == []
+        assert reported == []
+
+
+class TestParseColumnList:
+    @pytest.mark.parametrize(
+        "value, expected",
+        [
+            ("adcid,ptid,naccid", ["adcid", "ptid", "naccid"]),
+            (" adcid , ptid ,naccid ", ["adcid", "ptid", "naccid"]),
+            ("adcid,,ptid,", ["adcid", "ptid"]),
+            ("", []),
+            ("  ", []),
+            (",", []),
+        ],
+    )
+    def test_parse(self, value, expected):
+        assert parse_column_list(value) == expected

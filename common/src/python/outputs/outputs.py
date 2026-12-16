@@ -93,22 +93,54 @@ def sorted_columns(fieldnames: Iterable[str]) -> List[str]:
     return sorted(fieldnames)
 
 
-def prefix_columns_first(prefix_keys: List[str]) -> ColumnOrder:
+def parse_column_list(value: str) -> List[str]:
+    """Parses a comma-separated list of column names.
+
+    Surrounding whitespace is stripped from each name and empty names are
+    dropped, so an empty or blank string gives an empty list.
+
+    Args:
+      value: comma-separated column names
+    Returns:
+      the column names in the order given
+    """
+    return [name.strip() for name in value.split(",") if name.strip()]
+
+
+MissingColumnsHandler = Callable[[List[str]], None]
+
+
+def ignore_missing_columns(missing: List[str]) -> None:
+    """Default handler for prefix keys not found in the columns: does
+    nothing."""
+
+
+def prefix_columns_first(
+    prefix_keys: List[str],
+    on_missing: MissingColumnsHandler = ignore_missing_columns,
+) -> ColumnOrder:
     """Creates a column ordering that puts the given keys first.
 
     Keys in the list that are present in the columns come first, in the order
     of the list. The remaining columns follow in alphabetical order. Keys in
-    the list that are not present in the columns are ignored.
+    the list that are not present in the columns are left out of the order
+    and passed to ``on_missing``. ``on_missing`` is not called when there are
+    no columns at all.
 
     Args:
       prefix_keys: the column names to place first, in order
+      on_missing: called with the prefix keys not found in the columns
     Returns:
       function that orders a collection of column names
     """
 
     def order(fieldnames: Iterable[str]) -> List[str]:
         names = set(fieldnames)
-        leading = [key for key in dict.fromkeys(prefix_keys) if key in names]
+        unique_keys = list(dict.fromkeys(prefix_keys))
+        leading = [key for key in unique_keys if key in names]
+        missing = [key for key in unique_keys if key not in names]
+        if names and missing:
+            on_missing(missing)
         return leading + sorted(names.difference(leading))
 
     return order
