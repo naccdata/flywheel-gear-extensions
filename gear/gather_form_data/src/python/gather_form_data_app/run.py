@@ -19,6 +19,7 @@ from gear_execution.gear_execution import (
 )
 from inputs.parameter_store import ParameterStore
 from outputs.error_writer import ListErrorWriter
+from outputs.outputs import parse_column_list
 
 log = logging.getLogger(__name__)
 
@@ -139,11 +140,7 @@ class GatherFormDataVisitor(GearExecutionEnvironment):
 
         study_id = options.get("study_id", "adrc")
         formver_split = options.get("formver_split", False)
-        prefix_columns = [
-            column.strip()
-            for column in options.get("prefix_columns", "").split(",")
-            if column.strip()
-        ]
+        prefix_columns = parse_column_list(options.get("prefix_columns", ""))
         output_file_prefix = options.get("output_file_prefix", "")
         output_prefix = output_file_prefix if output_file_prefix else study_id
 

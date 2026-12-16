@@ -239,3 +239,33 @@ class TestBatchSizeAndWorkersPropagation:
         call_kwargs = mock_instance.gather_project_data.call_args[1]
         assert call_kwargs["batch_size"] == 50
         assert call_kwargs["reload_workers"] == 5
+
+
+class TestPrefixColumnsPropagation:
+    """Verify prefix_columns from config is passed to each module gatherer."""
+
+    def test_prefix_columns_passed_to_gatherer(self):
+        csv_content = make_csv_content(["NACC000001"])
+
+        project_id = "proj-1"
+        project = create_mock_project(project_id=project_id, label="ingest-form")
+        subject = create_mock_subject(
+            label="NACC000001", subject_id="subj-1", project_id=project_id
+        )
+
+        proxy = create_mock_proxy(
+            projects=[project],
+            subjects_by_project={project_id: [subject]},
+        )
+
+        error_writer = ListErrorWriter(container_id="file-1", fw_path="/test/path")
+
+        with patch("gather_form_data_app.main.ModuleDataGatherer") as MockGatherer:
+            run(
+                request_file=csv_content,
+                proxy=proxy,
+                config=create_gather_config(prefix_columns=["adcid", "ptid"]),
+                error_writer=error_writer,
+            )
+
+        assert MockGatherer.call_args.kwargs["prefix_columns"] == ["adcid", "ptid"]

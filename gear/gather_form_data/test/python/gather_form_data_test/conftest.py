@@ -80,6 +80,7 @@ def create_gather_config(
     batch_size: int = 100,
     reload_workers: int = 10,
     formver_split: bool = False,
+    prefix_columns: list[str] | None = None,
 ) -> GatherConfig:
     """Create a GatherConfig with sensible defaults for testing."""
     return GatherConfig(
@@ -90,4 +91,5 @@ def create_gather_config(
         batch_size=batch_size,
         reload_workers=reload_workers,
         formver_split=formver_split,
+        prefix_columns=prefix_columns or [],
     )
