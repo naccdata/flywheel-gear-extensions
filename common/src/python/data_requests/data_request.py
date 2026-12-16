@@ -13,7 +13,7 @@ from inputs.csv_reader import CSVVisitor
 from nacc_common.error_models import CSVLocation, FileError
 from outputs.error_writer import ErrorWriter
 from outputs.errors import malformed_file_error, missing_field_error
-from outputs.outputs import StringCSVWriter
+from outputs.outputs import StringCSVWriter, prefix_columns_first
 
 log = logging.getLogger(__name__)
 
@@ -120,8 +120,20 @@ class ModuleDataGatherer:
         module_name: str,
         info_paths: Optional[list[str]] = None,
         split_by_formver: bool = False,
+        prefix_columns: Optional[list[str]] = None,
     ) -> None:
+        """Initializes the gatherer.
+
+        Args:
+          proxy: the Flywheel proxy
+          module_name: the module (acquisition label) to gather
+          info_paths: paths in file.info to merge for each row
+          split_by_formver: whether to bucket rows by form version
+          prefix_columns: column names to place first in each CSV, in order.
+            The remaining columns are in alphabetical order.
+        """
         self.__proxy = proxy
+        self.__column_order = prefix_columns_first(prefix_columns or [])
         self.__module_name = module_name
         self.__info_paths = info_paths if info_paths is not None else ["forms.json"]
         self.__split_by_formver = split_by_formver
@@ -150,7 +162,9 @@ class ModuleDataGatherer:
                 "content is unavailable when split_by_formver=True; "
                 "use content_by_formver instead"
             )
-        writer = self.__writers.setdefault("default", StringCSVWriter())
+        writer = self.__writers.setdefault(
+            "default", StringCSVWriter(self.__column_order)
+        )
         return writer.get_content()
 
     @property
@@ -214,7 +228,7 @@ class ModuleDataGatherer:
             if self.__split_by_formver
             else "default"
         )
-        writer = self.__writers.setdefault(label, StringCSVWriter())
+        writer = self.__writers.setdefault(label, StringCSVWriter(self.__column_order))
         writer.write(merged_data)
 
     def gather_request_data(self, request: DataRequestMatch) -> None:
