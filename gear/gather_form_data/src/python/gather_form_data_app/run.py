@@ -94,6 +94,7 @@ class GatherFormDataVisitor(GearExecutionEnvironment):
         study_id: str,
         output_prefix: str,
         formver_split: bool = False,
+        prefix_columns: Optional[list[str]] = None,
         batch_size: int = 100,
         reload_workers: int = 10,
     ):
@@ -105,6 +106,7 @@ class GatherFormDataVisitor(GearExecutionEnvironment):
         self.__study_id = study_id
         self.__output_prefix = output_prefix
         self.__formver_split = formver_split
+        self.__prefix_columns = prefix_columns or []
         self.__batch_size = batch_size
         self.__reload_workers = reload_workers
 
@@ -137,6 +139,11 @@ class GatherFormDataVisitor(GearExecutionEnvironment):
 
         study_id = options.get("study_id", "adrc")
         formver_split = options.get("formver_split", False)
+        prefix_columns = [
+            column.strip()
+            for column in options.get("prefix_columns", "").split(",")
+            if column.strip()
+        ]
         output_file_prefix = options.get("output_file_prefix", "")
         output_prefix = output_file_prefix if output_file_prefix else study_id
 
@@ -161,6 +168,7 @@ class GatherFormDataVisitor(GearExecutionEnvironment):
             study_id=study_id,
             output_prefix=output_prefix,
             formver_split=formver_split,
+            prefix_columns=prefix_columns,
             batch_size=batch_size,
             reload_workers=reload_workers,
         )
@@ -185,6 +193,7 @@ class GatherFormDataVisitor(GearExecutionEnvironment):
                     batch_size=self.__batch_size,
                     reload_workers=self.__reload_workers,
                     formver_split=self.__formver_split,
+                    prefix_columns=self.__prefix_columns,
                 ),
                 error_writer=error_writer,
             )
