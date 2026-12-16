@@ -18,6 +18,7 @@ from gear_execution.gear_execution import (
     GearExecutionError,
 )
 from inputs.parameter_store import ParameterStore
+from outputs.outputs import parse_column_list
 
 log = logging.getLogger(__name__)
 
@@ -345,11 +346,7 @@ class CenterFormExportVisitor(GearExecutionEnvironment):
         info_paths = ["forms.json", "derived"] if include_derived else ["forms.json"]
         study_id = options.get("study_id", "adrc").strip()
         formver_split = options.get("formver_split", False)
-        prefix_columns = [
-            column.strip()
-            for column in options.get("prefix_columns", "").split(",")
-            if column.strip()
-        ]
+        prefix_columns = parse_column_list(options.get("prefix_columns", ""))
         batch_size = int(options.get("batch_size", 100))
         reload_workers = int(options.get("reload_workers", 10))
         run_id = options.get("run_id", "").strip()

@@ -385,6 +385,70 @@ class TestBatchSizeAndReloadWorkersConfig:
         assert mock_run.call_args.kwargs["reload_workers"] == 5
 
 
+class TestPrefixColumnsConfig:
+    """prefix_columns is parsed from gear config and passed to each module's
+    gatherer."""
+
+    def _setup_project(self, mock_proxy: MagicMock) -> None:
+        mock_group = MagicMock()
+        mock_project = MagicMock()
+        mock_project.project.subjects.iter.return_value = iter(
+            [create_mock_subject("NACC000001", "sub-001")]
+        )
+        mock_proxy.find_group.return_value = mock_group
+        mock_group.find_project.return_value = mock_project
+
+    def _gatherer_prefix_columns(
+        self, visitor: CenterFormExportVisitor, mock_context: MagicMock
+    ) -> list[str]:
+        with (
+            patch("center_form_export_app.run.run"),
+            patch("center_form_export_app.run.ModuleDataGatherer") as mock_gatherer,
+        ):
+            visitor.run(mock_context)
+
+        return mock_gatherer.call_args.kwargs["prefix_columns"]
+
+    def test_configured_prefix_columns_reach_gatherer(
+        self,
+        mock_client: MagicMock,
+        mock_proxy: MagicMock,
+        mock_context: MagicMock,
+    ):
+        self._setup_project(mock_proxy)
+        context = MagicMock()
+        context.config.opts = {
+            "group_id": "test-group",
+            "project_name": "test-project",
+            "modules": "UDS",
+            "source_id": "ingest",
+            "prefix_columns": " ptid, naccid ,",
+        }
+        with patch(
+            "center_form_export_app.run.GearBotClient.create",
+            return_value=mock_client,
+        ):
+            visitor = CenterFormExportVisitor.create(
+                context=context, parameter_store=MagicMock()
+            )
+
+        assert self._gatherer_prefix_columns(visitor, mock_context) == [
+            "ptid",
+            "naccid",
+        ]
+
+    def test_unset_prefix_columns_gives_empty_list(
+        self,
+        mock_client: MagicMock,
+        mock_proxy: MagicMock,
+        mock_context: MagicMock,
+    ):
+        self._setup_project(mock_proxy)
+        visitor = create_visitor(mock_client)
+
+        assert self._gatherer_prefix_columns(visitor, mock_context) == []
+
+
 class TestCreateValidation:
     """Non-positive batch_size/reload_workers are rejected by create() as gear-
     level configuration errors, rather than surfacing later as a raw ValueError
