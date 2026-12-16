@@ -13,7 +13,7 @@ from inputs.csv_reader import CSVVisitor
 from nacc_common.error_models import CSVLocation, FileError
 from outputs.error_writer import ErrorWriter
 from outputs.errors import malformed_file_error, missing_field_error
-from outputs.outputs import StringCSVWriter
+from outputs.outputs import StringCSVWriter, prefix_columns_first
 
 log = logging.getLogger(__name__)
 
@@ -120,8 +120,20 @@ class ModuleDataGatherer:
         module_name: str,
         info_paths: Optional[list[str]] = None,
         split_by_formver: bool = False,
+        prefix_columns: Optional[list[str]] = None,
     ) -> None:
+        """Initializes the gatherer.
+
+        Args:
+          proxy: the Flywheel proxy
+          module_name: the module (acquisition label) to gather
+          info_paths: paths in file.info to merge for each row
+          split_by_formver: whether to bucket rows by form version
+          prefix_columns: column names to place first in each CSV, in order.
+            The remaining columns are in alphabetical order.
+        """
         self.__proxy = proxy
+        self.__prefix_columns = prefix_columns or []
         self.__module_name = module_name
         self.__info_paths = info_paths if info_paths is not None else ["forms.json"]
         self.__split_by_formver = split_by_formver
@@ -150,8 +162,7 @@ class ModuleDataGatherer:
                 "content is unavailable when split_by_formver=True; "
                 "use content_by_formver instead"
             )
-        writer = self.__writers.setdefault("default", StringCSVWriter())
-        return writer.get_content()
+        return self.__get_writer("default").get_content()
 
     @property
     def content_by_formver(self) -> dict[str, str]:
@@ -214,8 +225,36 @@ class ModuleDataGatherer:
             if self.__split_by_formver
             else "default"
         )
-        writer = self.__writers.setdefault(label, StringCSVWriter())
-        writer.write(merged_data)
+        self.__get_writer(label).write(merged_data)
+
+    def __get_writer(self, label: str) -> StringCSVWriter:
+        """Returns the writer for the bucket label, creating it if needed.
+
+        The writer puts the prefix columns first, and logs a warning naming
+        the module and bucket for any prefix column not in its output.
+
+        Args:
+          label: the bucket label ("default" when not splitting by formver)
+        Returns:
+          the writer for the label
+        """
+        writer = self.__writers.get(label)
+        if writer is not None:
+            return writer
+
+        def log_missing(missing: list[str]) -> None:
+            log.warning(
+                "prefix columns not found in %s output (%s): %s",
+                self.__module_name,
+                label,
+                ",".join(missing),
+            )
+
+        writer = StringCSVWriter(
+            prefix_columns_first(self.__prefix_columns, on_missing=log_missing)
+        )
+        self.__writers[label] = writer
+        return writer
 
     def gather_request_data(self, request: DataRequestMatch) -> None:
         """Writes the file custom info to the writer of this object for each

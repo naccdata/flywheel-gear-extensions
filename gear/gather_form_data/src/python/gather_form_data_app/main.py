@@ -35,6 +35,7 @@ class GatherConfig:
     batch_size: int = 100
     reload_workers: int = 10
     formver_split: bool = False
+    prefix_columns: list[str] = field(default_factory=list)
 
 
 def run(
@@ -133,6 +134,7 @@ def run(
             module_name=module_name,
             info_paths=config.info_paths,
             split_by_formver=config.formver_split,
+            prefix_columns=config.prefix_columns,
         )
         if subject_ids:
             gatherer.gather_project_data(
