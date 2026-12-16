@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.0
+* Adds `prefix_columns` config option: a comma-separated list of columns placed first in each output CSV, in the order given (default `adcid,ptid,naccid`). The remaining columns stay in alphabetical order. An empty value restores fully alphabetical columns (#578)
+* Output column order changes with the default: identifier columns now come first instead of in alphabetical position
+* Logs a warning, naming the module and form version bucket, for any listed column not present in that output
+
 ## v0.0.5
 * Rebuilt for PTID pattern update: PTIDs containing a double quote are rejected (#570)
 * Rebuilt for dependency updates: `flywheel-sdk` 23.0.0, `fw-gear` 0.3.8 and refreshed lockfile (#558, #571, #572)
