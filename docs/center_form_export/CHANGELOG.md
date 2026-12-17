@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.0
+* Adds an optional `unsplit_modules` config field: modules to write as one file each even when `formver_split` is enabled, with the columns of every form version they hold. The portal uses it to give UDS v1–v3 from a `retrospective-form` project as one file, while FTLD and LBD stay split, since their versions differ too much to share a file
+* An unsplit module's file uses the existing single-file name, with no form version segment
+* A module in `unsplit_modules` that is not in `modules` fails the job at startup, so a typo can't leave the module split without an error
+
 ## v0.1.0
 * Adds `prefix_columns` config option: a comma-separated list of columns placed first in each output CSV, in the order given (default `adcid,ptid,naccid`). The remaining columns stay in alphabetical order. An empty value restores fully alphabetical columns (#578)
 * Output column order changes with the default: identifier columns now come first instead of in alphabetical position
