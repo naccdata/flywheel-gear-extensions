@@ -272,7 +272,9 @@ def _write_gatherer_output(
             )
         return
 
-    if not gatherer.content:
+    # Read once: each read rebuilds the CSV and repeats its column warnings.
+    content = gatherer.content
+    if not content:
         log.warning(
             "skipping output for module %s: no data found",
             gatherer.module_name,
@@ -283,10 +285,10 @@ def _write_gatherer_output(
     with context.open_output(
         output_filename, mode="w", encoding="utf-8"
     ) as output_file:
-        output_file.write(gatherer.content)
+        output_file.write(content)
     # One file holds the columns of every form version, so its width shows
     # whether the versions actually share columns.
-    header = next(csv.reader(StringIO(gatherer.content)))
+    header = next(csv.reader(StringIO(content)))
     log.info("wrote %s with %d columns", output_filename, len(header))
     _tag_output(context=context, output_filename=output_filename, gear_name=gear_name)
 
